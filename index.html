@@ -52,13 +52,13 @@
         padding-bottom: env(safe-area-inset-bottom, 0px);
       }
       html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-      #app { padding-bottom: 5rem; }
+      #app { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
       /* ===== Ukuran teks (diatur lewat variabel --fs) ===== */
       html { font-size: calc(100% * var(--fs, 1)); }
       .text-\[15px\] { font-size: calc(15px * var(--fs, 1)); }
       .text-\[11px\] { font-size: calc(11px * var(--fs, 1)); }
       .text-\[10px\] { font-size: calc(10px * var(--fs, 1)); }
-      #bottomNav button { font-size: calc(10px * min(var(--fs, 1), 1.2)) !important; }
+      #bottomNav button { font-size: calc(10.5px * min(var(--fs, 1), 1.2)) !important; }
       .fs-seg button { flex: 1; padding: 0.55rem 0.25rem; border-radius: 0.5rem; font-size: 0.75rem; font-weight: 600; color: #64748b; }
       .fs-seg button.on { background: #1e3a5f; color: #fff; }
       .dark-mode .fs-seg button { color: #9aa7bb; }
@@ -175,24 +175,29 @@
       /* ===== Taskbar bawah ===== */
       #bottomNav {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-        background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px);
-        border-top: 1px solid #e2e8f0;
+        background: rgba(255, 255, 255, 0.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        border-top: 1px solid #e2e8f0; box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.05);
         padding-bottom: env(safe-area-inset-bottom, 0px);
       }
       #bottomNav button {
-        display: flex; flex-direction: column; align-items: center; gap: 2px;
-        padding: 0.6rem 0 0.5rem; font-size: 10px; font-weight: 600;
-        color: #94a3b8; position: relative; transition: color 0.15s;
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 0.5rem 0 0.45rem; font-size: 10.5px; font-weight: 600; letter-spacing: 0;
+        color: #94a3b8; position: relative; transition: color 0.2s;
+        -webkit-tap-highlight-color: transparent;
       }
-      #bottomNav svg { width: 22px; height: 22px; }
+      /* wadah ikon: pil lembut muncul di belakang ikon menu yang aktif */
+      #bottomNav .nav-ico { position: relative; display: flex; align-items: center; justify-content: center; width: 3.25rem; height: 1.75rem; transition: transform 0.15s; }
+      #bottomNav .nav-ico::before {
+        content: ""; position: absolute; inset: 0; border-radius: 9999px; background: rgba(30, 58, 95, 0.1);
+        opacity: 0; transform: scaleX(0.5); transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+      }
+      #bottomNav svg { position: relative; width: 22px; height: 22px; }
+      #bottomNav button:active .nav-ico { transform: scale(0.93); }
       #bottomNav button.on { color: #1e3a5f; }
-      #bottomNav button.on::before {
-        content: ""; position: absolute; top: 0; width: 28px; height: 3px;
-        border-radius: 0 0 4px 4px; background: #1e3a5f;
-      }
-      .dark-mode #bottomNav { background: rgba(17, 27, 46, 0.92); border-color: #26334d; }
+      #bottomNav button.on .nav-ico::before { opacity: 1; transform: none; }
+      .dark-mode #bottomNav { background: rgba(17, 27, 46, 0.88); border-color: #26334d; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.25); }
       .dark-mode #bottomNav button.on { color: #9db9e0; }
-      .dark-mode #bottomNav button.on::before { background: #9db9e0; }
+      .dark-mode #bottomNav .nav-ico::before { background: rgba(157, 185, 224, 0.16); }
       .set-row {
         display: flex; width: 100%; align-items: center; justify-content: space-between;
         padding: 0.85rem 1rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 500; text-align: left;
@@ -266,13 +271,50 @@
       .hdetail:not(.hidden) { animation: fadeIn 0.2s ease-out; }
       button:not(:disabled):active { transform: scale(0.97); }
       button { transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+      /* Penampil halaman materi */
+      .pv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 2.75rem; height: 2.75rem; border-radius: 9999px; font-size: 1.75rem; line-height: 1; color: #fff; background: rgba(255, 255, 255, 0.14); z-index: 2; }
+      .pv-nav:hover { background: rgba(255, 255, 255, 0.26); }
+      @media (pointer: coarse) { .pv-nav { display: none; } }
+      #materiReadBody canvas, #materiReadBody img { cursor: zoom-in; }
+
+      /* Diagram Riwayat */
+      @keyframes arcIn { from { stroke-dasharray: 0 var(--c); } }
+      @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } }
+      .donut-arc { animation: arcIn 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+      .fade-up { animation: fadeUp 0.4s ease-out backwards; }
+      .dark-mode .donut-sub { fill: #94a3b8; }
+
+      /* ===== Optimasi tampilan HP ===== */
+      .no-sbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .no-sbar::-webkit-scrollbar { display: none; }
+      #reviewFilter > button { flex: none; white-space: nowrap; }
+      @media (max-width: 640px) {
+        /* teks sangat kecil dinaikkan agar terbaca */
+        .text-\[9px\] { font-size: 10px !important; }
+        .text-\[10px\] { font-size: 11px !important; }
+        .text-\[11px\] { font-size: 12px !important; }
+        /* sasaran sentuh minimal ~40px */
+        #modeChips button, #durationChips button, #histModeChips button { min-height: 2.6rem; }
+        #reviewFilter > button { min-height: 2.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+        button.w-8.h-8 { min-width: 2.5rem; min-height: 2.5rem; }
+        .kebab-btn { min-width: 2.5rem; min-height: 2.5rem; }
+        #examSettingsBtn { min-width: 2.5rem; }
+        #historyView button[onclick="goHome()"], #materiView button[onclick="goHome()"] { padding: 0.6rem 0.75rem 0.6rem 0; margin: -0.6rem 0; }
+        #clearHistoryBtn { padding: 0.75rem 0; }
+        button.text-sm.text-slate-500 { padding: 0.6rem 0.75rem 0.6rem 0; margin: -0.6rem 0; }
+        #chartBtnBar, #chartBtnPie { min-height: 2.25rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+        #materiView button { min-height: 2.5rem; }
+        #historyFilter, #historyView select { min-height: 2.5rem; }
+        /* kolom isian: 16px agar iPhone tidak memperbesar halaman otomatis saat diketuk */
+        input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { font-size: 16px; }
+      }
+
       /* Animasi tambahan yang tipis */
       @keyframes navDot { from { transform: scaleX(0); opacity: 0; } to { transform: none; opacity: 1; } }
       @keyframes growY { from { transform: scaleY(0); } to { transform: none; } }
       @keyframes growX { from { transform: scaleX(0); } to { transform: none; } }
       @keyframes optPop { 0% { transform: scale(0.985); } 60% { transform: scale(1.012); } 100% { transform: none; } }
       @keyframes ringPop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
-      #bottomNav button.on::before { animation: navDot 0.22s ease-out; }
       #bottomNav button.on svg { animation: optPop 0.25s ease-out; }
       #homeStats > *, #homeView .cursor-pointer.rounded-xl { animation: viewIn 0.3s ease-out backwards; }
       #homeStats > :nth-child(2) { animation-delay: 0.04s; }
@@ -332,7 +374,7 @@
           <div class="mb-5 text-center">
             <p id="homeDate" class="text-[11px] uppercase tracking-wider text-slate-400 font-medium"></p>
             <h2 id="homeGreeting" class="text-2xl font-bold mt-0.5 mb-1">Mata Pelajaran</h2>
-            <p class="text-slate-600 text-sm">Pilih pelajaran untuk mulai memilih dan mengerjakan soal.</p>
+            <p class="text-slate-600 text-sm">Pilih pelajaran untuk mulai mengerjakan soal.</p>
             <div id="homeStreak" class="hidden mt-3 flex justify-center"></div>
           </div>
           <div id="homeBackup" class="hidden mb-5"></div>
@@ -363,6 +405,14 @@
               <button onclick="goHome()" class="w-8 h-8 -mr-2 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Tutup">✕</button>
             </div>
             <div class="px-4 pb-4 overflow-y-auto space-y-2 custom-scroll">
+              <!-- Mode: ujian atau pembelajaran -->
+              <div id="modeBox" class="space-y-1.5">
+                <div id="modeChips" class="flex gap-1 p-1 bg-slate-100 rounded-xl" role="radiogroup" aria-label="Mode pengerjaan">
+                  <button type="button" data-m="ujian" onclick="setMode('ujian')">Ujian</button>
+                  <button type="button" data-m="belajar" onclick="setMode('belajar')">Pembelajaran</button>
+                </div>
+                <p id="modeDesc" class="text-[11px] text-slate-500 text-center leading-relaxed px-2"></p>
+              </div>
               <!-- Pilih soal -->
               <div class="border border-slate-200 rounded-xl overflow-hidden">
                 <button type="button" onclick="toggleOptSection('pkg')" class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 transition">
@@ -385,21 +435,22 @@
               <!-- Atur waktu -->
               <div class="border border-slate-200 rounded-xl overflow-hidden">
                 <button type="button" onclick="toggleOptSection('time')" class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 transition">
-                  <span class="min-w-0"><span class="block text-[11px] text-slate-400">Atur Waktu</span><span id="timeValue" class="block text-sm font-semibold truncate">1 Jam</span></span>
+                  <span class="min-w-0"><span class="block text-[11px] text-slate-400">Atur Waktu</span><span id="timeValue" class="block text-sm font-semibold truncate">Belum dipilih</span></span>
                   <span id="timeChevron" class="text-slate-400 transition-transform">›</span>
                 </button>
                 <div id="timePanel" class="hidden px-3 pb-3 space-y-2">
                   <!-- >>> BISA DIGANTI: pilihan durasi ujian (value = menit, 0 = tanpa batas waktu) -->
                   <select id="durationSelect" onchange="toggleCustomDuration()" class="hidden" aria-hidden="true" tabindex="-1">
+                    <option value="" selected>Belum dipilih</option>
                     <option value="60">1 Jam (60 Menit)</option>
                     <option value="120">2 Jam (120 Menit)</option>
-                    <option value="custom">Waktu Custom...</option>
+                    <option value="custom">Waktu Kustom...</option>
                     <option value="0">Tanpa Batas Waktu</option>
                   </select>
                   <div id="durationChips" class="flex gap-1 p-1 bg-slate-100 rounded-xl" role="radiogroup" aria-label="Waktu pengerjaan">
                     <button type="button" data-v="60" onclick="setDuration('60')">1 Jam</button>
                     <button type="button" data-v="120" onclick="setDuration('120')">2 Jam</button>
-                    <button type="button" data-v="custom" onclick="setDuration('custom')">Custom</button>
+                    <button type="button" data-v="custom" onclick="setDuration('custom')">Kustom</button>
                     <button type="button" data-v="0" onclick="setDuration('0')" title="Tanpa batas waktu">Santai</button>
                   </div>
                   <div id="customDurationBox" class="hidden flex items-center gap-2">
@@ -448,17 +499,22 @@
             <div id="questionCard" class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
               <div class="text-slate-800 font-medium mb-5 text-base leading-relaxed" id="questionText"></div>
               <div class="space-y-2.5" id="optionsContainer"></div>
+              <div id="clueBox" class="hidden mt-3 rounded-xl border px-3 py-2.5 text-sm"></div>
               <p id="strikeHint" class="hidden text-[11px] text-slate-400 mt-3">Tekan lama (atau klik kanan) pada pilihan untuk mencoretnya.</p>
             </div>
           </div>
           <!-- Bilah bawah (menempel): ragu, sebelumnya, berikutnya. "Selesai" hanya muncul di soal terakhir -->
           <div id="examActions" class="mt-auto sticky bottom-0 z-20 -mx-4 md:-mx-6 -mb-4 md:-mb-6 px-4 md:px-6 pt-2 bg-white border-t border-slate-200" style="padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem)">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-2 mr-auto">
               <button onclick="toggleRagu()" id="raguBtn" class="px-3 py-2 bg-amber-50 text-amber-700 border border-amber-300 font-medium text-xs rounded-lg hover:bg-amber-100 transition"><span>Tandai Ragu</span></button>
-              <span class="flex-1"></span>
-              <button onclick="prevQuestion()" id="prevBtn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">← Sebelumnya</button>
-              <button onclick="nextQuestion()" id="nextBtn" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg">Berikutnya →</button>
-              <button onclick="finishQuizConfirm()" id="finishBtn" class="hidden px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg">Selesai Ujian</button>
+              <button onclick="toggleClue()" id="clueBtn" type="button" class="hidden px-3 py-2 bg-indigo-50 text-indigo-700 border border-slate-200 font-medium text-xs rounded-lg transition items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Clue</span></button>
+              </div>
+              <div class="flex gap-2 flex-1 min-w-[15rem] justify-end">
+              <button onclick="prevQuestion()" id="prevBtn" class="flex-1 sm:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">← Sebelumnya</button>
+              <button onclick="nextQuestion()" id="nextBtn" class="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg">Berikutnya →</button>
+              <button onclick="finishQuizConfirm()" id="finishBtn" class="hidden flex-1 sm:flex-none px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg">Selesai Ujian</button>
+              </div>
             </div>
           </div>
         </div>
@@ -478,14 +534,14 @@
               <div><span class="font-bold text-slate-500 text-base" id="blankCount">0</span><br />Kosong</div>
               <div><span class="font-bold text-amber-600 text-base" id="raguCount">0</span><br />Ragu</div>
             </div>
-            <div class="mt-6 flex flex-wrap justify-center gap-2">
-              <button id="retryBtn" onclick="retryWrong()" class="hidden px-6 py-2 bg-emerald-600 text-white text-xs font-medium rounded-lg hover:bg-emerald-700"></button>
-              <button onclick="goHome()" class="px-6 py-2 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700">Kembali ke Menu Utama</button>
-              <button onclick="openHistory()" class="px-6 py-2 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-200">Lihat Riwayat</button>
+            <div class="mt-6 flex flex-col sm:flex-row sm:flex-wrap sm:justify-center gap-2">
+              <button id="retryBtn" onclick="retryWrong()" class="hidden px-6 py-3 sm:py-2 bg-emerald-600 text-white text-xs font-medium rounded-lg hover:bg-emerald-700"></button>
+              <button onclick="goHome()" class="px-6 py-3 sm:py-2 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700">Kembali ke Menu Utama</button>
+              <button onclick="openHistory()" class="px-6 py-3 sm:py-2 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-200">Lihat Riwayat</button>
             </div>
             <p class="text-[11px] text-slate-400 mt-3">Hasil ini otomatis tersimpan di Riwayat.</p>
           </div>
-          <div id="reviewFilter" class="flex flex-wrap gap-2 text-xs" role="group" aria-label="Saring pembahasan"></div>
+          <div id="reviewFilter" class="flex gap-2 text-xs overflow-x-auto no-sbar -mx-4 px-4 pb-1 md:mx-0 md:px-0 md:flex-wrap" role="group" aria-label="Saring pembahasan"></div>
           <div id="reviewList" class="space-y-3 text-xs"></div>
           <p id="reviewEmpty" class="hidden text-center text-xs text-slate-400 italic bg-white border border-slate-200 rounded-xl p-6">Tidak ada soal untuk filter ini.</p>
         </div>
@@ -529,7 +585,7 @@
                     </button>
                     <button type="button" id="stimModeFile" onclick="setStimMode('file')" role="radio">
                       <span class="block font-semibold text-sm">File</span>
-                      <span class="block text-[11px] text-slate-500 mt-0.5">Terbuka seperti membuka file. 1 stimulus = 1 halaman, bisa diperbesar/diperkecil.</span>
+                      <span class="block text-[11px] text-slate-500 mt-0.5">Tampil seperti membuka file. 1 stimulus = 1 halaman, bisa diperbesar atau diperkecil.</span>
                     </button>
                   </div>
                   <p id="stimModeHint" class="text-[11px] text-slate-400"></p>
@@ -538,6 +594,13 @@
 
               <!-- Langkah 2: file -->
               <div id="mgStep2" class="hidden space-y-4">
+                <div id="srcModeBox" class="space-y-1.5">
+                  <div class="flex gap-1 p-1 bg-slate-100 rounded-xl" role="radiogroup" aria-label="Susunan file">
+                    <button type="button" id="srcSplit" onclick="setSrcMode('split')">2 file terpisah</button>
+                    <button type="button" id="srcCombined" onclick="setSrcMode('combined')">1 file gabungan</button>
+                  </div>
+                  <p id="srcHint" class="text-[11px] text-slate-500 leading-relaxed"></p>
+                </div>
                 <div id="stimTextBox" class="space-y-2">
                   <label class="block font-medium">File 1: Stimulus / Wacana Bacaan</label>
                   <input type="file" id="stimulusFileInput" accept=".pdf,.txt,application/pdf,text/plain" onchange="handleStimulusUpload(event)"
@@ -552,7 +615,7 @@
                   <p id="stimFileStatus" class="text-slate-400 empty:hidden"></p>
                 </div>
                 <div class="space-y-2">
-                  <label class="block font-medium">File 2: Daftar Pertanyaan</label>
+                  <label id="soalLabel" class="block font-medium">File 2: Daftar Pertanyaan</label>
                   <input type="file" id="soalFileInput" accept=".pdf,.txt,application/pdf,text/plain" onchange="handleSoalUpload(event)"
                     class="block w-full text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
                   <p id="soalFileStatus" class="text-slate-400 empty:hidden"></p>
@@ -568,7 +631,7 @@
                   <div id="rawStimWrap">
                     <div class="flex items-center justify-between mb-1">
                       <label class="block font-medium">Teks stimulus</label>
-                      <button type="button" onmousedown="event.preventDefault()" onclick="insertStimDivider()" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-[11px] font-semibold">＋ Sisipkan pemisah</button>
+                      <button type="button" onmousedown="event.preventDefault()" onclick="insertStimDivider()" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-[11px] font-semibold">+ Sisipkan pemisah</button>
                     </div>
                     <textarea id="stimulusTextInput" rows="8" placeholder="### Stimulus 1&#10;Teks wacana..." class="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono" oninput="renderMgSummary()"></textarea>
                   </div>
@@ -626,12 +689,16 @@
             </select>
           </div>
           <h2 class="text-xl font-bold">Riwayat Hasil</h2>
+          <div id="histModeChips" class="flex gap-1 p-1 bg-slate-100 rounded-xl" role="tablist" aria-label="Riwayat per mode">
+            <button type="button" role="tab" data-m="ujian" onclick="setHistMode('ujian')"></button>
+            <button type="button" role="tab" data-m="belajar" onclick="setHistMode('belajar')"></button>
+          </div>
           <div id="historySummary" class="grid grid-cols-3 gap-3 text-center text-xs"></div>
           <div id="chartCard" class="bg-white border border-slate-200 rounded-xl p-4">
             <div class="flex items-center justify-between mb-3 gap-2">
               <div id="chartTitle" class="text-[11px] text-slate-400"></div>
               <div class="flex bg-slate-100 rounded-lg p-0.5 text-[11px] font-medium shrink-0">
-                <button id="chartBtnBar" onclick="setChartType('bar')" class="px-3 py-1 rounded-md">Diagram Awal</button>
+                <button id="chartBtnBar" onclick="setChartType('bar')" class="px-3 py-1 rounded-md">Batang</button>
                 <button id="chartBtnPie" onclick="setChartType('pie')" class="px-3 py-1 rounded-md">Lingkaran</button>
               </div>
             </div>
@@ -763,10 +830,13 @@
         </div>
       </div>
     </div>
+    <input type="file" id="materiQuickFile" class="hidden" multiple accept=".pdf,.txt,application/pdf,text/plain,image/*" onchange="handleMateriQuickFile(event)" />
     <div id="materiAddModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[70] flex items-center justify-center hidden p-4">
       <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-3">
         <h3 class="font-bold text-base">Tambah Teks</h3>
         <p id="materiAddInfo" class="text-[11px] text-slate-400 break-words"></p>
+        <input type="file" id="materiAddFile" accept=".pdf,.txt,application/pdf,text/plain" onchange="handleMateriAddFile(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white hover:file:bg-emerald-700" aria-label="Ambil teks dari file PDF atau TXT" />
+        <p class="text-[11px] text-slate-400 -mt-1">Atau ambil teks dari file PDF/TXT. Hasilnya ditambahkan ke kotak di bawah, bisa diperiksa dulu.</p>
         <textarea id="materiAddInput" rows="8" placeholder="Tulis catatan atau penjelasan tambahan...&#10;# Judul bagian&#10;- poin" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm font-mono bg-white"></textarea>
         <div class="flex justify-end gap-2">
           <button onclick="closeMateriAdd()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg">Batal</button>
@@ -783,9 +853,24 @@
         <div id="materiReadBody" class="p-6 overflow-y-auto text-sm leading-relaxed text-slate-700 custom-scroll"></div>
         <div class="p-4 border-t border-slate-200 flex justify-between">
           <button id="materiDelBtn" class="kebab-btn" aria-label="Opsi materi" title="Opsi">⋮</button>
+          <button id="materiManageBtn" type="button" onclick="toggleMateriManage()" class="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold rounded-lg flex items-center gap-1.5">Ubah isi</button>
           <button id="materiEditBtn" class="px-4 py-2 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700">Edit</button>
         </div>
       </div>
+    </div>
+    <!-- Penampil halaman materi (file): satu halaman memenuhi layar, geser kiri/kanan untuk pindah halaman -->
+    <div id="pageViewer" class="fixed inset-0 z-[85] hidden flex flex-col select-none" style="background: rgba(2, 6, 23, 0.97)" role="dialog" aria-modal="true" aria-label="Halaman penuh">
+      <div class="flex items-center justify-between px-4 text-white" style="padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); padding-bottom: 0.5rem">
+        <span id="pvCount" class="text-sm font-semibold"></span>
+        <button type="button" onclick="closePageViewer()" class="px-3 h-8 rounded-lg text-xs font-medium" style="background: rgba(255, 255, 255, 0.14); color: #fff">✕ Tutup</button>
+      </div>
+      <div id="pvStage" class="flex-1 relative overflow-hidden flex" style="touch-action: none">
+        <canvas id="pvCanvas" class="hidden m-auto" style="background: #fff"></canvas>
+        <img id="pvImg" class="hidden m-auto" style="background: #fff; max-width: none" alt="" draggable="false" />
+        <button type="button" id="pvPrev" onclick="pvGo(-1)" aria-label="Halaman sebelumnya" class="pv-nav" style="left: 0.5rem">‹</button>
+        <button type="button" id="pvNext" onclick="pvGo(1)" aria-label="Halaman berikutnya" class="pv-nav" style="right: 0.5rem">›</button>
+      </div>
+      <div class="text-center text-[11px] pb-3 px-4" style="color: #94a3b8; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">Geser kiri atau kanan untuk pindah halaman · ketuk dua kali untuk memperbesar</div>
     </div>
     <div id="materiEditModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[65] flex items-center justify-center hidden p-4">
       <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -829,7 +914,7 @@
     <div id="materiHelpModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[66] flex items-center justify-center hidden p-4">
       <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
         <div class="p-4 border-b border-slate-200 flex justify-between items-center">
-          <h3 class="font-bold text-base">Pengaturan Materi</h3>
+          <h3 class="font-bold text-base">Panduan Materi</h3>
           <button onclick="closeMateriHelp()" class="text-slate-400 hover:text-slate-600 text-lg" aria-label="Tutup">✕</button>
         </div>
         <div class="p-4 overflow-y-auto space-y-4 text-xs text-slate-600 custom-scroll">
@@ -929,8 +1014,19 @@ A. pernyataan pertama
 B. pernyataan kedua
 C. pernyataan ketiga
 Kunci: Benar, Salah, Benar
+Clue: petunjuk singkat (opsional)
 Pembahasan: penjelasan singkat</pre>
             <p>Urutan kunci sama dengan urutan pernyataan.</p>
+          </section>
+          <section class="space-y-1">
+            <h4 class="font-bold text-slate-800 text-sm">1 file gabungan (stimulus + soal + kunci + clue)</h4>
+            <p>Untuk file dari internet yang semuanya jadi satu. Di langkah File, pilih <b>1 file gabungan</b> lalu unggah PDF atau TXT-nya. Aplikasi memisahkan sendiri:</p>
+            <ul class="list-disc pl-4 space-y-0.5">
+              <li><b>Stimulus:</b> teks bacaan sebelum soal, atau setelah soal sebelumnya (ditandai <code>Teks 2</code>, <code>Bacalah teks berikut...</code>, atau paragraf panjang yang dipisah baris kosong). Tiap stimulus otomatis dipasangkan dengan soal yang mengikutinya.</li>
+              <li><b>Soal:</b> bernomor berurutan dan punya pilihan A, B, C, D.</li>
+              <li><b>Kunci, Clue, Pembahasan:</b> boleh ditulis di bawah tiap soal (<code>Kunci: B</code>), atau berupa daftar di akhir file di bawah judul <code>KUNCI JAWABAN</code> (<code>1. B 2. C ...</code>), <code>CLUE</code>, dan <code>PEMBAHASAN</code> (<code>1. teks...</code>).</li>
+            </ul>
+            <p>Hasil deteksi tampil sebagai ringkasan. Periksa lewat tombol <b>Ubah Soal</b> bila ada yang meleset; stimulus ada di kolom atas dengan penanda <code>###</code>.</p>
           </section>
           <section class="space-y-1">
             <h4 class="font-bold text-slate-800 text-sm">Format stimulus (File 1, mode Teks)</h4>
@@ -942,7 +1038,7 @@ Teks wacana pertama...
 ### Stimulus 2
 Teks wacana kedua...</pre>
             <p>Judul lain juga dikenali: <code>Teks 1</code>, <code>Bacaan 1</code>, <code>Wacana 1</code>, atau kalimat seperti <code>Bacalah teks berikut untuk soal nomor 4–6!</code>. Kalau nomor soal disebut, stimulus dipasangkan ke nomor itu. Kalau tidak, dihitung per kelompok soal seperti biasa.</p>
-            <p>Teks sudah tertempel tapi belum ada penanda? Ketuk awal tiap bacaan di kolom teks, lalu tekan <b>＋ Sisipkan pemisah</b>.</p>
+            <p>Teks sudah tertempel tapi belum ada penanda? Ketuk awal tiap bacaan di kolom teks, lalu tekan <b>+ Sisipkan pemisah</b>.</p>
           </section>
           <section class="space-y-1">
             <h4 class="font-bold text-slate-800 text-sm">Format soal (File 2)</h4>
@@ -953,8 +1049,10 @@ B. opsi
 C. opsi
 D. opsi
 Kunci: B
+Clue: petunjuk singkat (opsional)
 Pembahasan: penjelasan singkat</pre>
             <ul class="list-disc pl-4 space-y-0.5">
+              <li><b>Clue</b> (opsional): petunjuk untuk Mode Pembelajaran. Tulis di baris sendiri sebelum Pembahasan, tanpa menyebut jawabannya. Soal tanpa Clue tetap bisa dipakai; tombol Clue akan menampilkan "Tidak ada clue".</li>
               <li>Nomor soal harus berurutan (1, 2, 3, ...).</li>
               <li>PG kompleks: <code>Kunci: A, C</code></li>
               <li class="indo-only">PG Kategori: tulis baris <code>Kategori: Benar | Salah</code> sebelum pernyataan A, B, C, lalu <code>Kunci: Benar, Salah, Benar</code></li>
@@ -1011,6 +1109,7 @@ Pembahasan: penjelasan singkat</pre>
         review: "tka_master_review_v1", // antrean ulangan terjadwal
         timerHidden: "tka_timer_hidden", // preferensi: waktu ujian disembunyikan
         guideSeen: "tka_guide_seen", // petunjuk penggunaan sudah pernah ditampilkan
+        mode: "tka_exam_mode", // mode terakhir yang dipilih: ujian / belajar
         firstSeen: "tka_first_seen", // waktu pertama aplikasi dipakai (untuk pengingat cadangan)
         lastBackup: "tka_last_backup", // waktu terakhir cadangan diunduh
         backupSnooze: "tka_backup_snooze", // pengingat cadangan ditunda sampai waktu ini
@@ -1021,7 +1120,7 @@ Pembahasan: penjelasan singkat</pre>
       // Pop-up yang ikut tertutup saat tombol kembali browser ditekan.
       const MODAL_IDS = [
         "settingsPanel", "manageHelpModal", "materiReadModal", "materiEditModal",
-        "materiHelpModal", "folderModal", "aiModal", "backupModal", "materiAddModal", "guideModal",
+        "materiHelpModal", "folderModal", "aiModal", "backupModal", "materiAddModal", "guideModal", "pageViewer",
       ];
       const closeAllModals = () => MODAL_IDS.forEach((id) => $(id).classList.add("hidden"));
       // Pembungkus localStorage berformat JSON: tidak pernah melempar error.
@@ -1135,6 +1234,10 @@ Pembahasan: penjelasan singkat</pre>
         ],
       };
 
+      DEFAULT_DATA.indo[0].clue = "Cari kalimat yang menyebut asal limbah yang merusak sungai.";
+      DEFAULT_DATA.indo[1].clue = "Pikirkan hal pertama yang dirasakan warga sehari-hari akibat sungai tercemar.";
+      DEFAULT_DATA.indo[2].clue = "Gagasan utama biasanya terletak di kalimat pertama atau terakhir paragraf.";
+      DEFAULT_DATA.mtk[0].clue = "Hitung dulu panjang dan lebar dengan mengganti $x = 5$, lalu pakai rumus keliling persegi panjang.";
       let questionsData = JSON.parse(JSON.stringify(DEFAULT_DATA));
       let currentSubject = "indo", currentQuestions = [], currentIndex = 0;
       let userAnswers = {}, raguState = {}, timerInterval = null, timeLeft = 0;
@@ -1362,7 +1465,7 @@ Pembahasan: penjelasan singkat</pre>
         $("bottomNav").innerHTML =
           '<div class="max-w-lg mx-auto grid grid-cols-5">' +
           NAV.map(([n, l, fn, d]) =>
-            `<button data-n="${n}" onclick="${fn}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg><span>${l}</span></button>`,
+            `<button data-n="${n}" onclick="${fn}" aria-label="${l}"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span><span>${l}</span></button>`,
           ).join("") +
           "</div>";
         paintNav("beranda");
@@ -1422,7 +1525,7 @@ Pembahasan: penjelasan singkat</pre>
         const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + (y.score || 0), 0) / a.length) : null);
         const dShort = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
         const stat = (label, val, sub) =>
-          `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="text-[11px] text-slate-400">${label}</div><div class="text-xl font-bold mt-0.5">${val}</div><div class="text-[10px] text-slate-400 h-3">${sub || ""}</div></div>`;
+          `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm text-center"><div class="text-[11px] text-slate-400">${label}</div><div class="text-xl font-bold mt-0.5">${val}</div><div class="text-[10px] text-slate-400 h-3">${sub || ""}</div></div>`;
         const all = avg(hist);
         $("homeStats").innerHTML =
           stat("Ujian selesai", hist.length, hist.length ? "sejak " + dShort(hist[hist.length - 1].time) : "belum ada") +
@@ -1461,6 +1564,12 @@ Pembahasan: penjelasan singkat</pre>
         $("selectedSubjectTitle").innerText = SUBJECT_NAME[subject];
         $("shuffleChk").checked = subject === "mtk";
         renderQuestionSelectList();
+        // mode dan waktu sengaja dikosongkan: pengguna wajib memilih sendiri setiap kali
+        selMode = "";
+        $("durationSelect").value = "";
+        $("customDuration").value = "";
+        toggleCustomDuration();
+        paintMode();
         hideViews("homeView", "quizOptionsView");
         $("homeView").classList.remove("hidden");
         $("quizOptionsView").classList.remove("hidden");
@@ -1517,7 +1626,7 @@ Pembahasan: penjelasan singkat</pre>
         const u = getUnits(currentSubject).find((x) => x.key === selectedPackageKey);
         $("pkgValue").innerText = u ? u.name + " · " + u.questions.length + " soal" : "Belum dipilih";
         const v = $("durationSelect").value, c = $("customDuration").value;
-        $("timeValue").innerText = v === "60" ? "1 Jam" : v === "120" ? "2 Jam" : v === "0" ? "Santai (tanpa batas waktu)" : c ? c + " menit" : "Custom";
+        $("timeValue").innerText = v === "" ? "Belum dipilih" : v === "60" ? "1 Jam" : v === "120" ? "2 Jam" : v === "0" ? "Santai (tanpa batas waktu)" : c ? c + " menit" : "Kustom";
       }
       function pickPackage(k) {
         $("packageSearch").value = "";
@@ -1526,6 +1635,7 @@ Pembahasan: penjelasan singkat</pre>
         setOptOpen(null);
       }
       function setDuration(v) {
+        if (v === "0" && selMode === "ujian") { showToast("Mode Ujian wajib memakai waktu. Pilih Mode Pembelajaran untuk tanpa batas waktu.", true); return; }
         $("durationSelect").value = v;
         toggleCustomDuration();
         if (v === "custom") setTimeout(() => $("customDuration").focus(), 30);
@@ -1537,7 +1647,7 @@ Pembahasan: penjelasan singkat</pre>
         document.querySelectorAll("#durationChips button").forEach((b) => {
           const on = b.dataset.v === v;
           b.setAttribute("aria-checked", on);
-          b.className = "flex-1 py-2 rounded-lg text-xs font-medium transition " + (on ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700");
+          b.className = "flex-1 py-2 rounded-lg text-xs font-medium transition " + (on ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700") + (selMode === "ujian" && b.dataset.v === "0" ? " opacity-40 line-through" : "");
         });
       }
       function onPackageChange() {
@@ -1588,19 +1698,28 @@ Pembahasan: penjelasan singkat</pre>
         return out.concat(shuf(g));
       }
 
-      function startQuiz() {
+      const EXAM_RULES = "Mode Ujian\n• Waktu wajib dipakai dan terus berjalan.\n• Meninggalkan aplikasi (pindah aplikasi atau tab, membuka notifikasi, atau menutup halaman) akan membuat ujian dikirim otomatis.\n• Clue tidak tersedia.\n\nMulai sekarang?";
+      async function startQuiz() {
         const ids = selectedPackageKey ? [selectedPackageKey] : [];
-        if (!ids.length) { showToast("Pilih paket terlebih dahulu!", true); return; }
+        if (!ids.length) { showToast("Pilih paket soal terlebih dahulu.", true); return; }
+        if (!selMode) { showToast("Pilih mode terlebih dahulu: Ujian atau Pembelajaran.", true); return; }
         const sel = $("durationSelect").value;
+        if (sel === "") { showToast("Pilih waktu terlebih dahulu.", true); return; }
         const duration = sel === "custom" ? parseInt($("customDuration").value) : parseInt(sel);
         if (sel === "custom" && !(duration >= 1 && duration <= 600)) {
-          showToast("Isi waktu custom antara 1 sampai 600 menit.", true);
+          showToast("Isi waktu antara 1 sampai 600 menit.", true);
           return;
         }
+        if (selMode === "ujian") {
+          if (!(duration > 0)) { showToast("Mode Ujian wajib memakai waktu. Pilih Mode Pembelajaran bila ingin tanpa batas waktu.", true); return; }
+          if (!(await askConfirm(EXAM_RULES, "Mulai Ujian"))) return;
+        }
+        examMode = selMode;
         currentQuestions = questionsData[currentSubject].filter((q) => ids.includes(q.packageId || q.id));
         if ($("shuffleChk").checked) currentQuestions = shuffleGroups(currentQuestions);
         isRetry = false;
         setupExam(duration);
+        lockExamEnv();
         enterExamUI();
       }
       function setupExam(minutes) {
@@ -1611,6 +1730,10 @@ Pembahasan: penjelasan singkat</pre>
         pos = 0;
         reachedMax = 0;
         struck = {};
+        clueOpen = {};
+        clueUsed = {};
+        pausedAt = 0;
+        leftAt = 0;
         startTime = Date.now();
         finished = false;
         totalSeconds = minutes * 60;
@@ -1676,7 +1799,7 @@ Pembahasan: penjelasan singkat</pre>
             (i === currentIndex ? " qn-cur" : "");
         });
         $("progressLbl").innerText = done + "/" + n + " terjawab" + (ragu ? " · " + ragu + " ragu" : "");
-        $("examProgress").innerText = done + " terjawab" + (ragu ? " · " + ragu + " ragu" : "");
+        $("examProgress").innerText = (examMode === "ujian" ? "Ujian · " : "Belajar · ") + done + " terjawab" + (ragu ? " · " + ragu + " ragu" : "");
         // Garis kemajuan bertambah saat pindah ke soal berikutnya (bukan saat menjawab); penuh saat ujian selesai
         reachedMax = Math.max(reachedMax, pos);
         $("progressBar").style.width = (n ? Math.min(100, Math.round((Math.min(reachedMax, n) / n) * 100)) : 0) + "%";
@@ -1687,6 +1810,7 @@ Pembahasan: penjelasan singkat</pre>
       // ===== Simpan otomatis ujian (bisa dilanjutkan) =====
       const SESSION_KEY = KEYS.session;
       let examLive = false, isRetry = false, lastResult = null;
+      let selMode = "", examMode = "belajar", clueOpen = {}, clueUsed = {}, pausedAt = 0, leftAt = 0;
       function saveSession() {
         if (!examLive || finished) return;
         try {
@@ -1694,6 +1818,9 @@ Pembahasan: penjelasan singkat</pre>
             v: 1, subject: currentSubject, qs: currentQuestions, answers: userAnswers, ragu: raguState,
             seq, pos, idx: currentIndex, start: startTime, end: endTime, total: totalSeconds,
             rem: [...shownReminders], retry: isRetry, strike: struck,
+            mode: examMode,
+            remMs: totalSeconds > 0 ? Math.max(0, endTime - (pausedAt || Date.now())) : 0,
+            elMs: (pausedAt || Date.now()) - startTime,
           }));
         } catch (e) {}
       }
@@ -1702,24 +1829,29 @@ Pembahasan: penjelasan singkat</pre>
       }
       new MutationObserver(() => {
         if ($("quizView").classList.contains("hidden")) closeQNav();
-        if ($("quizView").classList.contains("hidden") && examLive) { examLive = false; clearSession(); keepAwake(false); }
+        if ($("quizView").classList.contains("hidden") && examLive) { examLive = false; clearSession(); keepAwake(false); unlockExamEnv(); }
       }).observe($("quizView"), { attributes: true, attributeFilter: ["class"] });
       async function offerResume() {
         let sv = null;
         try { sv = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) {}
         if (!sv || sv.v !== 1) return;
         if (!Array.isArray(sv.qs) || !sv.qs.length || !Array.isArray(sv.seq) || !questionsData[sv.subject]) { clearSession(); return; }
-        const expired = sv.total > 0 && Date.now() >= sv.end;
+        const sMode = sv.mode === "ujian" ? "ujian" : "belajar";
+        const hasMs = typeof sv.remMs === "number" && typeof sv.elMs === "number";
+        // Mode pembelajaran: waktu berhenti saat aplikasi ditutup, jadi dihitung dari sisa waktu saat terakhir disimpan.
+        const expired = sMode === "ujian" ? false : hasMs ? sv.total > 0 && sv.remMs <= 0 : sv.total > 0 && Date.now() >= sv.end;
         const done = sv.qs.filter((q, i) => answered((sv.answers || {})[i])).length;
         const pkg = sv.qs[0].packageName || "Soal Demo";
-        const msg = expired
-          ? "Waktu ujian “" + pkg + "” sudah habis saat aplikasi ditutup. Lihat hasilnya sekarang?"
-          : "Ada ujian yang belum selesai: “" + pkg + "” (" + done + "/" + sv.qs.length + " terjawab). Lanjutkan?";
-        const no = $("confirmNo");
-        no.innerText = "Buang";
-        const ok = await askConfirm(msg, expired ? "Lihat Hasil" : "Lanjutkan");
-        no.innerText = "Batal";
-        if (!ok) { clearSession(); return; }
+        if (sMode !== "ujian") {
+          const msg = expired
+            ? "Waktu ujian “" + pkg + "” sudah habis. Lihat hasilnya sekarang?"
+            : "Ada ujian yang dijeda: “" + pkg + "” (" + done + "/" + sv.qs.length + " terjawab). Waktu berhenti saat kamu keluar. Lanjutkan?";
+          const no = $("confirmNo");
+          no.innerText = "Buang";
+          const ok = await askConfirm(msg, expired ? "Lihat Hasil" : "Lanjutkan");
+          no.innerText = "Batal";
+          if (!ok) { clearSession(); return; }
+        }
         currentSubject = sv.subject;
         currentQuestions = sv.qs;
         userAnswers = sv.answers || {};
@@ -1728,16 +1860,157 @@ Pembahasan: penjelasan singkat</pre>
         pos = Math.min(sv.pos || 0, seq.length - 1);
         reachedMax = pos;
         currentIndex = sv.idx || 0;
-        startTime = sv.start;
-        endTime = sv.end;
+        examMode = sMode;
+        clueOpen = {};
+        clueUsed = {};
+        pausedAt = 0;
+        leftAt = 0;
+        if (hasMs && sMode === "belajar") {
+          const now = Date.now();
+          startTime = now - sv.elMs;
+          endTime = sv.total > 0 ? now + sv.remMs : sv.end;
+        } else {
+          startTime = sv.start;
+          endTime = sv.end;
+        }
         totalSeconds = sv.total;
         shownReminders = new Set(sv.rem || []);
         isRetry = !!sv.retry;
         struck = sv.strike && typeof sv.strike === "object" && !Array.isArray(sv.strike) ? sv.strike : {};
         finished = false;
         enterExamUI();
+        if (sMode === "ujian") {
+          // Mode ujian: aplikasi ditutup atau ditinggalkan saat ujian berlangsung -> ujian dikirim otomatis
+          startTime = Date.now() - (hasMs ? sv.elMs : 0);
+          finishQuiz();
+          setTimeout(() => showToast("Ujian “" + pkg + "” dikirim otomatis karena aplikasi ditutup atau ditinggalkan saat ujian berlangsung.", true), 100);
+          return;
+        }
         if (expired) { startTime = Date.now() - totalSeconds * 1000; finishQuiz(); }
       }
+
+      // ===== Mode ujian / pembelajaran =====
+      // Browser tidak bisa benar-benar mengunci layar, jadi aplikasi mendeteksi saat pengguna pergi:
+      // mode ujian mengirim ujian otomatis; mode pembelajaran menjeda waktu dan melanjutkannya saat kembali.
+      const LEAVE_GRACE_MS = 3000; // keluar sebentar (mis. menarik bilah notifikasi) hanya diberi peringatan
+      const examActive = () => examLive && !finished;
+      function lockExamEnv() {
+        if (examMode !== "ujian") return;
+        try {
+          const el = document.documentElement;
+          if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+        } catch (e) {}
+      }
+      function unlockExamEnv() {
+        try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
+      }
+      document.addEventListener("fullscreenchange", () => {
+        if (document.fullscreenElement || !examActive() || examMode !== "ujian") return;
+        showToast("Layar penuh dimatikan. Ketuk layar untuk kembali. Jangan tinggalkan aplikasi: ujian akan dikirim otomatis.", true);
+        const again = () => {
+          document.removeEventListener("pointerdown", again, true);
+          if (examActive() && examMode === "ujian") lockExamEnv();
+        };
+        document.addEventListener("pointerdown", again, true);
+      });
+      function onExamLeave() {
+        if (!examActive()) return;
+        if (examMode === "ujian") {
+          if (!leftAt) leftAt = Date.now();
+          saveSession();
+        } else if (!pausedAt) {
+          pausedAt = Date.now();
+          clearInterval(timerInterval);
+          saveSession();
+        }
+      }
+      function onExamReturn() {
+        if (!examActive()) { pausedAt = 0; leftAt = 0; return; }
+        if (examMode === "ujian") {
+          if (!leftAt) return;
+          const away = Date.now() - leftAt;
+          leftAt = 0;
+          if (totalSeconds > 0 && Date.now() >= endTime) return; // waktu habis: ditangani timer
+          if (away > LEAVE_GRACE_MS) {
+            finishQuiz();
+            setTimeout(() => showToast("Kamu meninggalkan aplikasi saat ujian berlangsung, jadi ujian dikirim otomatis.", true), 80);
+          } else showToast("Peringatan: meninggalkan aplikasi akan membuat ujian dikirim otomatis.", true);
+        } else if (pausedAt) {
+          const d = Date.now() - pausedAt;
+          pausedAt = 0;
+          startTime += d;
+          if (totalSeconds > 0) {
+            endTime += d;
+            timeLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+            showTime();
+            clearInterval(timerInterval);
+            startTimer();
+          }
+          showToast("Waktu dilanjutkan.");
+        }
+      }
+      document.addEventListener("visibilitychange", () => (document.visibilityState === "hidden" ? onExamLeave() : onExamReturn()));
+      window.addEventListener("pagehide", onExamLeave);
+      window.addEventListener("pageshow", onExamReturn);
+      window.addEventListener("beforeunload", (e) => {
+        if (examActive() && examMode === "ujian") { e.preventDefault(); e.returnValue = ""; return ""; }
+      });
+      // Keluar lewat menu aplikasi: mode ujian mengirim ujian; mode pembelajaran membuang progres. true = boleh lanjut pindah halaman.
+      async function confirmLeaveExam(ctx) {
+        if (examMode === "ujian") {
+          const ok = await askConfirm("Mode Ujian: jika kamu keluar, ujian akan langsung dikirim dan dinilai sekarang. Lanjutkan?", "Kirim Ujian", true);
+          if (ok) finishQuiz();
+          return false;
+        }
+        return askConfirm(ctx + " Progres ujian ini tidak tersimpan.", "Keluar", true);
+      }
+      function setMode(m) {
+        selMode = m === "ujian" ? "ujian" : "belajar";
+        if (selMode === "ujian" && $("durationSelect").value === "0") { $("durationSelect").value = ""; toggleCustomDuration(); showToast("Mode Ujian wajib memakai waktu. Pilih waktu pengerjaan.", true); }
+        paintMode();
+      }
+      function paintMode() {
+        document.querySelectorAll("#modeChips button").forEach((b) => {
+          const on = b.dataset.m === selMode;
+          b.setAttribute("aria-checked", on);
+          b.className = "flex-1 py-2 rounded-lg text-xs font-semibold transition " + (on ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700");
+        });
+        $("modeDesc").innerText = selMode === "ujian"
+          ? "Waktu wajib dipilih. Meninggalkan aplikasi akan mengirim ujian otomatis. Tanpa clue."
+          : selMode === "belajar"
+            ? "Boleh tanpa batas waktu. Waktu berhenti saat kamu keluar dari aplikasi. Clue bisa diminta."
+            : "Pilih mode terlebih dahulu: Ujian atau Pembelajaran.";
+        paintDuration();
+      }
+      // ----- Clue (hanya mode pembelajaran) -----
+      function paintClue() {
+        const btn = $("clueBtn"), box = $("clueBox"), q = currentQuestions[currentIndex];
+        const on = examMode === "belajar" && !!q;
+        btn.classList.toggle("hidden", !on);
+        btn.classList.toggle("flex", on);
+        if (!on) { box.classList.add("hidden"); return; }
+        const st = clueOpen[currentIndex];
+        btn.querySelector("span").innerText = st === "none" ? "Tidak ada clue" : st === 1 ? "Tutup Clue" : "Clue";
+        if (!st) { box.classList.add("hidden"); return; }
+        box.classList.remove("hidden");
+        if (st === "none") {
+          box.className = "mt-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 px-3 py-2.5 text-sm";
+          box.innerText = "Tidak ada clue untuk soal ini.";
+        } else {
+          box.className = "mt-3 rounded-xl border border-slate-200 bg-indigo-50 text-indigo-700 px-3 py-2.5 text-sm";
+          box.innerHTML = "<b>Clue:</b> " + esc(q.clue);
+        }
+      }
+      function toggleClue() {
+        const q = currentQuestions[currentIndex];
+        if (!q || examMode !== "belajar") return;
+        if (clueOpen[currentIndex]) delete clueOpen[currentIndex];
+        else if (q.clue && String(q.clue).trim()) { clueOpen[currentIndex] = 1; clueUsed[currentIndex] = true; }
+        else clueOpen[currentIndex] = "none";
+        paintClue();
+        typeset($("clueBox"));
+      }
+      document.addEventListener("DOMContentLoaded", paintMode);
 
       // ===== 5b. Ulangan terjadwal (pengulangan berjarak) =====
       // Soal yang salah/kosong masuk antrean dan muncul lagi sesuai jadwal SRS_DAYS (1, 3, lalu 7 hari).
@@ -1837,7 +2110,9 @@ Pembahasan: penjelasan singkat</pre>
         currentQuestions = lastResult.qs.slice();
         const mins = lastResult.minutes > 0 ? Math.max(1, Math.ceil((lastResult.minutes * currentQuestions.length) / lastResult.total)) : 0;
         isRetry = true;
+        examMode = lastResult.mode === "ujian" ? "ujian" : "belajar";
         setupExam(mins);
+        lockExamEnv();
         enterExamUI();
         showToast("Mengulang " + currentQuestions.length + " soal yang salah/kosong" + (mins ? " · " + mins + " menit" : ""));
       }
@@ -2036,6 +2311,7 @@ Pembahasan: penjelasan singkat</pre>
         $("nextBtn").classList.toggle("hidden", last);
         $("finishBtn").classList.toggle("hidden", !last);
         $("prevBtn").classList.toggle("opacity-40", pos <= 0);
+        paintClue();
         renderNavPanel();
         saveSession();
         typeset($("quizView"));
@@ -2105,6 +2381,9 @@ Pembahasan: penjelasan singkat</pre>
         finished = true;
         examLive = false;
         keepAwake(false);
+        unlockExamEnv();
+        pausedAt = 0;
+        leftAt = 0;
         try { localStorage.setItem("tka_strike_hint", "1"); } catch (e) {}
         clearSession();
         hideToast();
@@ -2127,6 +2406,8 @@ Pembahasan: penjelasan singkat</pre>
               q: String(q.question || "").slice(0, 240),
               a: answered(ua) ? fmtAns(q, ua) : "",
               k: hasKey(q) ? fmtAns(q, q.answer) : "",
+              id: q.id,
+              p: q.packageId || "",
             });
           const color = status === "Benar" ? "text-emerald-600" : status === "Salah" ? "text-rose-600" : "text-slate-500";
           const div = document.createElement("div");
@@ -2134,7 +2415,7 @@ Pembahasan: penjelasan singkat</pre>
           div.dataset.st = status;
           div.dataset.r = raguState[idx] ? "1" : "0";
           div.innerHTML = `<div class="text-[10px] uppercase tracking-wide text-slate-400">${esc(TYPE_SHORT[q.type || "pg"])}</div>
-      <div class="font-semibold">${idx + 1}. ${esc(q.question)} <span class="${color}">[${status}]</span>${raguState[idx] ? ' <span class="text-amber-600">· Ragu</span>' : ""}</div>
+      <div class="font-semibold">${idx + 1}. ${esc(q.question)} <span class="${color}">[${status}]</span>${raguState[idx] ? ' <span class="text-amber-600">· Ragu</span>' : ""}${clueUsed[idx] ? ' <span class="text-indigo-600">· Pakai clue</span>' : ""}</div>
       <div>Jawabanmu: ${answered(ua) ? esc(fmtAns(q, ua)) : "-"}</div>
       <div>Kunci: ${hasKey(q) ? esc(fmtAns(q, q.answer)) : "<i>belum diisi</i>"}</div>
       ${q.discussion ? `<div class="text-slate-600"><b>Pembahasan:</b> ${esc(q.discussion)}</div>` : ""}`;
@@ -2155,14 +2436,16 @@ Pembahasan: penjelasan singkat</pre>
           pkgIds: [...pkgMap.values()],
           total: currentQuestions.length,
           correct, wrong, blank, ragu, score, detail,
-          seconds: Math.round((Date.now() - startTime) / 1000),
+          minutes: initialMinutes,
+          mode: examMode,
+          seconds: (() => { const sec = Math.round((Date.now() - startTime) / 1000); return totalSeconds > 0 ? Math.min(sec, totalSeconds) : sec; })(),
         });
         saveHistory();
         $("correctCount").innerText = correct;
         $("wrongCount").innerText = wrong;
         $("blankCount").innerText = blank;
         $("raguCount").innerText = ragu;
-        lastResult = { subject: currentSubject, qs: missed, total: currentQuestions.length, minutes: initialMinutes };
+        lastResult = { subject: currentSubject, qs: missed, total: currentQuestions.length, minutes: initialMinutes, mode: examMode };
         const rb = $("retryBtn");
         rb.classList.toggle("hidden", !missed.length);
         rb.innerText = "Ulangi Soal Salah & Kosong (" + missed.length + ")";
@@ -2187,7 +2470,7 @@ Pembahasan: penjelasan singkat</pre>
         try {
           let text = await readTextOrPdf(file, true);
           if (!text.trim())
-            throw new Error("Tidak ada teks yang terbaca. Jika PDF berupa hasil scan/foto, teksnya tidak bisa dibaca. Gunakan PDF yang teksnya bisa disorot.");
+            throw new Error("Tidak ada teks yang terbaca. PDF hasil scan atau foto tidak bisa dibaca; gunakan PDF yang teksnya bisa disorot.");
           if (reflow) text = reflowText(text).join("\n\n");
           $(textareaId).value = text;
           st.className = "text-emerald-600";
@@ -2208,7 +2491,9 @@ Pembahasan: penjelasan singkat</pre>
       }
       async function handleSoalUpload(e) {
         const f = e.target.files[0];
-        if (f && !(await loadIntoTextarea(f, "soalTextInput", "soalFileStatus", false))) e.target.value = "";
+        if (!f) return;
+        if (srcMode === "combined") { if (!(await loadCombinedFile(f))) e.target.value = ""; return; }
+        if (!(await loadIntoTextarea(f, "soalTextInput", "soalFileStatus", false))) e.target.value = "";
       }
 
       // Menyusun teks dari item PDF. clean = true: buang header/footer berulang dan nomor halaman.
@@ -2400,6 +2685,13 @@ Pembahasan: penjelasan singkat</pre>
       // type: 'pg' | 'pgk' | 'bs' | 'kat' | 'auto' (dikenali dari isi soal, dipakai untuk Matematika)
       function parseQuestionBlock(block, stimulus, packageId, packageName, type = "pg") {
         let content = block.trim().replace(NUM_PREFIX, "");
+        // Clue / Petunjuk (opsional): satu baris tersendiri setelah soal; dipakai di Mode Pembelajaran
+        let clue = "";
+        const clm = content.match(/\n[ \t]*(?:clue|petunjuk|hint)[ \t]*[:\-][ \t]*([\s\S]*?)(?=\n[ \t]*(?:pembahasan|penjelasan|kunci(?:[ \t]+jawaban)?|jawaban(?:[ \t]+benar)?)[ \t]*[:\-]|$)/i);
+        if (clm) {
+          clue = clm[1].replace(/\s*\n\s*/g, " ").trim();
+          content = content.replace(clm[0], "");
+        }
         let discussion = "";
         const dm = content.match(/(?:pembahasan|penjelasan)\s*[:\-]\s*([\s\S]*)$/i);
         if (dm) {
@@ -2485,7 +2777,7 @@ Pembahasan: penjelasan singkat</pre>
           packageId, packageName, stimulus, type, question,
           options: type === "bs" ? ["Benar", "Salah"] : options.map((o) => o.letter + ". " + o.text),
           cats: type === "kat" ? cats : undefined,
-          answer, discussion,
+          answer, discussion, clue,
           needsReview: (type !== "bs" && options.length < (type === "kat" ? 1 : 2)) || answer === null,
         };
       }
@@ -2525,13 +2817,14 @@ Pembahasan: penjelasan singkat</pre>
         const stimuli = stimEx.map((x) => x.text);
         const allRanged = stimEx.length > 0 && stimEx.every((x) => x.from != null); // semua stimulus menyebut nomor soalnya
         const nStim = fileMode ? pendingStimFiles.reduce((a, x) => a + x.pages, 0) : stimuli.length;
-        const single = !isIndo && nStim <= 1;
+        const combined = srcMode === "combined" && !fileMode;
+        const single = !combined && !isIndo && nStim <= 1;
         const raw = splitQuestionBlocks(soalText);
         const blocks = raw.map((x) => x.text), nums = raw.map((x) => x.n);
         const base = nums.length ? nums[0] : 1;
         const needed = Math.ceil((nums.length ? nums[nums.length - 1] - base + 1 : 0) / per);
         const warnStim =
-          !single && !allRanged && nStim < needed
+          combined ? "" : !single && !allRanged && nStim < needed
             ? fileMode
               ? " File stimulus hanya punya " + nStim + " halaman dari " + needed + " yang dibutuhkan; soal sisanya tanpa stimulus."
               : " Stimulus terdeteksi " + nStim + " dari " + needed + " yang dibutuhkan; sisanya tanpa stimulus (beri pemisah di tiap stimulus dengan tombol Sisipkan pemisah)."
@@ -2546,7 +2839,7 @@ Pembahasan: penjelasan singkat</pre>
               b,
               single ? stimuli[0] || "" : pickStimulus(stimEx, nums[i], k),
               packageId, packageName,
-              isIndo ? INDO_PATTERN[(nums[i] - base) % PER_STIMULUS] : "auto",
+              isIndo && !combined ? INDO_PATTERN[(nums[i] - base) % PER_STIMULUS] : "auto",
             );
             if (q && fileMode && k < nStim) q.stimPage = k + 1;
             return q;
@@ -2561,7 +2854,7 @@ Pembahasan: penjelasan singkat</pre>
             ? " Gambar dipasang otomatis berurutan (#1 di Stimulus 1, #2 di Stimulus 2, dst.)."
             : "";
         let warnType = "";
-        if (!isIndo && !single) {
+        if (!isIndo && !single && !combined) {
           const c = (t) => imported.filter((q) => q.type === t).length;
           if (c("pg") !== c("pgk") || c("pgk") !== c("kat"))
             warnType = " Jenis soal terdeteksi: " + c("pg") + " PG, " + c("pgk") + " PG Kompleks, " + c("kat") + " PG Kategori (idealnya sama banyak).";
@@ -2617,6 +2910,7 @@ Pembahasan: penjelasan singkat</pre>
         saveToLocalStorage();
         ["packageNameInput", "stimulusTextInput", "soalTextInput", "stimulusFileInput", "soalFileInput"].forEach((id) => ($(id).value = ""));
         ["stimulusFileStatus", "soalFileStatus"].forEach((id) => { $(id).innerText = ""; });
+        setSrcMode("split");
         pendingImages = [];
         renderPendingImages();
         pendingStimFiles = [];
@@ -2819,7 +3113,9 @@ Pembahasan: penjelasan singkat</pre>
       }
       function setStimMode(m) {
         stimMode = m;
+        if (m === "file") srcMode = "split"; // file gabungan hanya untuk stimulus berbentuk teks
         paintStimMode();
+        paintSrcMode();
       }
       const STIM_HINT = {
         "indo-teks": "File stimulus (PDF/TXT) dibaca menjadi teks. Cocok untuk wacana bacaan. PDF scan/foto tidak bisa dibaca.",
@@ -2835,7 +3131,8 @@ Pembahasan: penjelasan singkat</pre>
           b.className = "text-left p-3 border rounded-lg transition " + (stimMode === m ? on : off);
           b.setAttribute("aria-checked", String(stimMode === m));
         });
-        $("stimTextBox").classList.toggle("hidden", stimMode !== "teks");
+        $("stimTextBox").classList.toggle("hidden", stimMode !== "teks" || srcMode === "combined");
+        $("srcModeBox").classList.toggle("hidden", stimMode === "file");
         $("rawStimWrap").classList.toggle("hidden", stimMode === "file");
         $("stimFileBox").classList.toggle("hidden", stimMode !== "file");
         $("stimModeHint").innerText = STIM_HINT[($("targetSubject").value === "mtk" ? "mtk" : "indo") + "-" + stimMode];
@@ -3232,6 +3529,7 @@ Pembahasan: penjelasan singkat</pre>
             "- Hitung ulang setiap soal sebelum menulis kunci, kunci harus benar. Jika jawaban dibulatkan, tulis aturan pembulatannya di pertanyaan. Tulis satuan dengan jelas (cm, m², Rp, dst.).",
             "- Opsi pengecoh berasal dari kesalahan hitung yang umum (salah rumus, salah tanda, lupa satuan), bukan angka asal.",
             "- Pembahasan berisi langkah hitung singkat, bukan hanya jawaban akhir.",
+            "- Clue wajib ada di setiap soal: satu kalimat petunjuk yang mengarahkan cara berpikir (misalnya konsep atau rumus yang perlu diingat) tanpa menyebut huruf kunci atau hasil akhir. Tulis Clue di baris tersendiri setelah Kunci dan sebelum Pembahasan.",
             "",
             file
               ? 'Penulisan rumus di BAGIAN 2 (soal): tulis semua rumus dan bentuk aljabar dengan LaTeX di antara tanda dolar, misalnya $x^2 + 3x$, $\\frac{a}{b}$, $\\sqrt{16}$, $2 \\times 5$. Rumus boleh dipakai di pertanyaan, opsi, dan pembahasan. Untuk mata uang tulis "Rp", jangan pakai tanda dolar.'
@@ -3244,6 +3542,7 @@ Pembahasan: penjelasan singkat</pre>
             "C. opsi",
             "D. opsi",
             "Kunci: B",
+            "Clue: petunjuk 1 kalimat (tanpa menyebut jawaban)",
             "Pembahasan: penjelasan singkat 1-2 kalimat",
             "(Pilihan Ganda Kompleks: tambahkan opsi E bila perlu dan tulis kunci dengan koma, misalnya Kunci: A, C)",
             "",
@@ -3254,10 +3553,11 @@ Pembahasan: penjelasan singkat</pre>
             "B. pernyataan kedua",
             "C. pernyataan ketiga",
             "Kunci: Benar, Salah, Benar",
+            "Clue: petunjuk 1 kalimat (tanpa menyebut jawaban)",
             "Pembahasan: penjelasan singkat 1-2 kalimat",
             "(Urutan kunci sama dengan urutan pernyataan. Kategori boleh diganti, misalnya Kategori: Setuju | Tidak Setuju, dan kunci memakai kata yang sama persis.)",
             "",
-            'Penting: jangan memakai pola "angka titik" (misalnya "2.") di dalam isi soal atau opsi. Setiap soal wajib punya baris Kunci dan Pembahasan.',
+            'Penting: jangan memakai pola "angka titik" (misalnya "2.") di dalam isi soal atau opsi. Setiap soal wajib punya baris Kunci, Clue, dan Pembahasan.',
           );
         } else {
           const pola = INDO_PATTERN.map((t, i) => "  Soal ke-" + (i + 1) + " dalam tiap stimulus: " + DESC_TYPE[t]).join("\n");
@@ -3267,6 +3567,7 @@ Pembahasan: penjelasan singkat</pre>
             "- Jenis soal di setiap stimulus:",
             pola,
             file ? "- Semua soal harus bisa dijawab dari wacana pada halaman stimulusnya." : "- Semua soal harus bisa dijawab dari wacana stimulusnya.",
+            "- Clue wajib ada di setiap soal: satu kalimat petunjuk yang mengarahkan pembaca ke bagian wacana atau cara menjawab (misalnya perhatikan kalimat tertentu atau kata kunci) tanpa menyebut huruf kunci atau jawabannya. Tulis Clue di baris tersendiri setelah Kunci dan sebelum Pembahasan.",
             "",
             'Format tiap soal (nomor di awal baris, ditulis "angka titik spasi"):',
             "1. Teks pertanyaan",
@@ -3275,6 +3576,7 @@ Pembahasan: penjelasan singkat</pre>
             "C. opsi",
             "D. opsi",
             "Kunci: B",
+            "Clue: petunjuk 1 kalimat (tanpa menyebut jawaban)",
             "Pembahasan: penjelasan singkat 1-2 kalimat",
             "",
             "Aturan kunci:",
@@ -3289,10 +3591,11 @@ Pembahasan: penjelasan singkat</pre>
             "B. pernyataan kedua",
             "C. pernyataan ketiga",
             "Kunci: Benar, Salah, Benar",
+            "Clue: petunjuk 1 kalimat (tanpa menyebut jawaban)",
             "Pembahasan: penjelasan singkat 1-2 kalimat",
             "(Urutan kunci sama dengan urutan pernyataan. Kategori boleh diganti, misalnya Kategori: Setuju | Tidak Setuju, dan kunci memakai kata yang sama persis.)",
             "",
-            'Penting: jangan memakai pola "angka titik" (misalnya "2.") di dalam isi soal atau opsi; untuk daftar pernyataan pakai (1), (2), (3) atau huruf. Setiap soal wajib punya baris Kunci dan Pembahasan.',
+            'Penting: jangan memakai pola "angka titik" (misalnya "2.") di dalam isi soal atau opsi; untuk daftar pernyataan pakai (1), (2), (3) atau huruf. Setiap soal wajib punya baris Kunci, Clue, dan Pembahasan.',
           );
         }
         L.push("", "Gunakan ukuran dan jenis font yang sama");
@@ -3427,6 +3730,7 @@ Pembahasan: penjelasan singkat</pre>
     <div data-b="cats">${mgLbl("Kategori (pisahkan dengan |)")}<input data-f="cats" value="${esc((q.cats || ["Benar", "Salah"]).join(" | "))}" class="${MG_F}"/></div>
     <div data-b="opts">${mgLbl("Pilihan / pernyataan (satu per baris)")}<textarea data-f="options" rows="5" class="${MG_F}">${esc(q.options.join("\n"))}</textarea></div>
     <div>${mgLbl("Kunci jawaban")}<input data-f="key" value="${esc(mgKeyText(q))}" class="${MG_F}"/><p data-r="hint" class="text-slate-400 mt-1"></p></div>
+    <div>${mgLbl("Clue (petunjuk untuk Mode Pembelajaran)")}<textarea data-f="clue" rows="2" class="${MG_F}">${esc(q.clue || "")}</textarea></div>
     <div>${mgLbl("Pembahasan")}<textarea data-f="disc" rows="2" class="${MG_F}">${esc(q.discussion)}</textarea></div>
     <button data-id="${esc(q.id)}" onclick="mgDelQ(this.dataset.id)" class="text-rose-600 hover:underline">Hapus soal ini</button>
   </div></details>`;
@@ -3525,6 +3829,7 @@ Pembahasan: penjelasan singkat</pre>
           cats: type === "kat" ? cats : undefined,
           answer,
           discussion: v("disc").trim(),
+          clue: v("clue").trim(),
           needsReview: answer === null,
         });
         d.querySelector('[data-r="type"]').innerText = TYPE_SHORT[type];
@@ -3589,13 +3894,14 @@ Pembahasan: penjelasan singkat</pre>
 
       async function openHistory() {
         if (!$("quizView").classList.contains("hidden") && !finished) {
-          if (!(await askConfirm("Ujian sedang berjalan. Keluar dan lihat riwayat? Progres ujian ini tidak tersimpan.", "Keluar", true))) return;
+          if (!(await confirmLeaveExam("Ujian sedang berjalan. Keluar dan lihat riwayat?"))) return;
         }
         clearInterval(timerInterval);
         hideToast();
         hideViews("historyView");
         $("historyView").classList.remove("hidden");
         nav("riwayat");
+        if (examHistory.length) histMode = histModeOf(examHistory[0]); // langsung ke mode yang terakhir dipakai
         renderHistory();
       }
       let chartType = "bar";
@@ -3611,13 +3917,22 @@ Pembahasan: penjelasan singkat</pre>
         if (chartType === "bar") {
           const recent = items.slice(0, 10).reverse();
           $("chartTitle").innerText = `Perkembangan skor (${recent.length} terakhir)`;
-          chart.innerHTML = `<div class="flex items-end gap-1.5 h-24">${recent
-            .map(
-              (x) => `<div class="flex-1 flex flex-col items-center justify-end h-full" title="${x.score}">
-      <span class="text-[10px] text-slate-500">${x.score}</span>
-      <div class="w-full bg-indigo-500 rounded-t bar-y" style="height:${Math.max(3, x.score)}%"></div></div>`,
-            )
-            .join("")}</div>`;
+          const cols = recent
+            .map((x, i) => {
+              const h = Math.max(3, Math.min(100, x.score)), d = new Date(x.time), last = i === recent.length - 1;
+              return `<div class="relative flex-1 h-full flex items-end justify-center" title="Skor ${x.score}">
+        <span class="fade-up absolute left-0 right-0 text-center text-[10px] font-semibold ${last ? "text-indigo-600" : "text-slate-500"}" style="bottom:calc(${h}% + 3px);animation-delay:${0.25 + i * 0.05}s">${x.score}</span>
+        <div class="bar-y w-full max-w-[2.5rem] rounded-t-md" style="height:${h}%;background:linear-gradient(to top,#4f46e5,#818cf8);opacity:${last ? 1 : 0.7};animation-delay:${i * 0.05}s"></div></div>`;
+            })
+            .join("");
+          const dates = recent.map((x) => { const d = new Date(x.time); return `<div class="flex-1 text-center text-[9px] text-slate-400">${d.getDate()}/${d.getMonth() + 1}</div>`; }).join("");
+          chart.innerHTML = `<div class="relative h-28">
+      <div class="absolute inset-x-0 top-4 bottom-0 border-b border-slate-200">
+        <div class="absolute inset-x-0 top-0 border-t border-dashed border-slate-200"></div>
+        <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-200"></div>
+        <div class="absolute inset-0 flex items-end gap-2">${cols}</div>
+      </div></div>
+    <div class="flex gap-2 mt-1.5">${dates}</div>`;
           return;
         }
         const tot = items.reduce((a, x) => ({ c: a.c + x.correct, w: a.w + x.wrong, b: a.b + x.blank }), { c: 0, w: 0, b: 0 });
@@ -3629,13 +3944,13 @@ Pembahasan: penjelasan singkat</pre>
           ["Kosong", tot.b, "#94a3b8"],
         ];
         const R = 42, C = 2 * Math.PI * R;
+        const shownParts = parts.filter((p) => p[1] > 0), gap = shownParts.length > 1 ? 2.5 : 0;
         let off2 = 0;
         const arcs = all
-          ? parts
-              .filter((p) => p[1] > 0)
-              .map((p) => {
-                const len = (p[1] / all) * C;
-                const el = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${p[2]}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off2}" transform="rotate(-90 60 60)"/>`;
+          ? shownParts
+              .map((p, i) => {
+                const len = (p[1] / all) * C, draw = Math.max(0.5, len - gap);
+                const el = `<circle class="donut-arc" cx="60" cy="60" r="${R}" fill="none" stroke="${p[2]}" stroke-width="16" stroke-dasharray="${draw} ${C - draw}" stroke-dashoffset="${-off2}" transform="rotate(-90 60 60)" style="--c:${C};animation-delay:${i * 0.15}s"/>`;
                 off2 += len;
                 return el;
               })
@@ -3643,17 +3958,33 @@ Pembahasan: penjelasan singkat</pre>
           : "";
         const pct = (v) => (all ? Math.round((v / all) * 100) : 0);
         chart.innerHTML = `<div class="flex items-center justify-center gap-6 flex-wrap">
-    <svg viewBox="0 0 120 120" class="w-32 h-32" role="img" aria-label="Diagram lingkaran jawaban">
-      <circle class="donut-track" cx="60" cy="60" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="18"/>${arcs}
-      <text x="60" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#1e3a5f" class="donut-text">${pct(tot.c)}%</text>
+    <svg viewBox="0 0 120 120" class="w-36 h-36" role="img" aria-label="Diagram lingkaran jawaban">
+      <circle class="donut-track" cx="60" cy="60" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="16"/>${arcs}
+      <text x="60" y="62" text-anchor="middle" font-size="24" font-weight="800" fill="#1e3a5f" class="donut-text">${tot.c}</text>
+      <text x="60" y="76" text-anchor="middle" font-size="7.5" fill="#64748b" class="donut-sub">benar dari ${all}</text>
     </svg>
-    <div class="space-y-1.5 text-xs">${parts
-      .map((p) => `<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm" style="background:${p[2]}"></span><span class="w-12">${p[0]}</span><b>${p[1]}</b><span class="text-slate-400">(${pct(p[1])}%)</span></div>`)
+    <div class="space-y-2 text-xs">${parts
+      .map((p, i) => `<div class="fade-up flex items-center gap-2" style="animation-delay:${0.3 + i * 0.1}s"><span class="w-3 h-3 rounded-full" style="background:${p[2]}"></span><span class="w-12">${p[0]}</span><b class="w-8 text-right">${p[1]}</b><span class="text-slate-400 w-10">(${pct(p[1])}%)</span></div>`)
       .join("")}</div></div>`;
+      }
+      let histMode = "ujian"; // riwayat Mode Ujian dan Mode Pembelajaran ditampilkan terpisah
+      const histModeOf = (x) => (x.mode === "ujian" ? "ujian" : "belajar"); // riwayat lama (tanpa mode) dianggap Pembelajaran
+      function setHistMode(m) {
+        histMode = m === "belajar" ? "belajar" : "ujian";
+        renderHistory();
       }
       function renderHistory() {
         const f = $("historyFilter").value;
-        const items = examHistory.filter((x) => f === "all" || x.subject === f);
+        const bySubject = examHistory.filter((x) => f === "all" || x.subject === f);
+        const cnt = { ujian: 0, belajar: 0 };
+        bySubject.forEach((x) => cnt[histModeOf(x)]++);
+        document.querySelectorAll("#histModeChips button").forEach((b) => {
+          const on = b.dataset.m === histMode;
+          b.setAttribute("aria-selected", on);
+          b.innerText = (b.dataset.m === "ujian" ? "Ujian" : "Pembelajaran") + " (" + cnt[b.dataset.m] + ")";
+          b.className = "flex-1 py-2 rounded-lg text-xs font-semibold transition " + (on ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700");
+        });
+        const items = bySubject.filter((x) => histModeOf(x) === histMode);
         const sum = $("historySummary"), chart = $("historyChart"), list = $("historyList");
         $("clearHistoryBtn").classList.toggle("hidden", !examHistory.length);
         $("chartCard").classList.toggle("hidden", !items.length);
@@ -3662,12 +3993,12 @@ Pembahasan: penjelasan singkat</pre>
           sum.innerHTML = "";
           chart.innerHTML = "";
           list.innerHTML =
-            '<p class="text-slate-400 italic bg-white border border-slate-200 rounded-xl p-6 text-center">Belum ada riwayat. Selesaikan satu ujian dan hasilnya akan muncul di sini.</p>';
+            '<p class="text-slate-400 italic bg-white border border-slate-200 rounded-xl p-6 text-center">Belum ada riwayat ' + (histMode === "ujian" ? "Mode Ujian" : "Mode Pembelajaran") + '. Selesaikan satu ujian dan hasilnya akan muncul di sini.</p>';
           return;
         }
         const avg = Math.round(items.reduce((a, x) => a + x.score, 0) / items.length);
         const best = Math.max(...items.map((x) => x.score));
-        const box = (v, l) => `<div class="bg-white border border-slate-200 rounded-xl p-3"><div class="text-lg font-bold text-indigo-600">${v}</div>${l}</div>`;
+        const box = (v, l) => `<div class="bg-white border border-slate-200 rounded-xl p-3 text-center"><div class="text-lg font-bold text-indigo-600">${v}</div>${l}</div>`;
         sum.innerHTML = box(items.length, "Percobaan") + box(avg, "Rata-rata Skor") + box(best, "Skor Tertinggi");
         renderHistoryChart(items);
         renderTypeStats(items);
@@ -3680,7 +4011,7 @@ Pembahasan: penjelasan singkat</pre>
       <div class="text-2xl font-extrabold w-14 text-center ${scoreColor(x.score)}">${x.score}</div>
       <div class="flex-grow min-w-0">
         <div class="font-semibold truncate">${esc(x.packages.join(", "))}</div>
-        <div class="text-slate-500">${esc(SUBJECT_NAME[x.subject] || x.subject)} · ${esc(d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }))}, ${esc(d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }))}</div>
+        <div class="text-slate-500">${esc(SUBJECT_NAME[x.subject] || x.subject)}${x.mode ? (x.mode === "ujian" ? " · Ujian" : " · Belajar") : ""} · ${esc(d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }))}, ${esc(d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }))}</div>
         <div class="text-slate-400">${x.correct} benar · ${x.wrong} salah · ${x.blank} kosong · ${x.ragu} ragu · ${esc(fmtDur(x.seconds))}</div>
       </div>
       <button class="hdel kebab-btn" aria-label="Opsi">⋮</button>
@@ -3709,7 +4040,9 @@ Pembahasan: penjelasan singkat</pre>
       }
       // Rincian seluruh soal (benar, salah, kosong) pada satu riwayat
       function historyDetailHtml(x) {
-        const bar = `<div class="flex gap-2"><button type="button" onclick="shareHistory('${esc(x.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Bagikan</button><button type="button" onclick="printHistory('${esc(x.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Simpan PDF</button></div>`;
+        const missedN = Array.isArray(x.detail) ? x.detail.filter((d) => d.s !== "Benar").length : 0;
+        const retry = missedN ? `<button type="button" onclick="retryFromHistory('${esc(x.id)}')" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Kerjakan Ulang Soal Salah &amp; Kosong (${missedN})</button>` : "";
+        const bar = `<div class="space-y-2">${retry}<div class="flex gap-2"><button type="button" onclick="shareHistory('${esc(x.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Bagikan</button><button type="button" onclick="printHistory('${esc(x.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Simpan PDF</button></div></div>`;
         return bar + historyDetailBody(x);
       }
       function historyDetailBody(x) {
@@ -3772,7 +4105,8 @@ Pembahasan: penjelasan singkat</pre>
         const inQuiz = !$("quizView").classList.contains("hidden") && !finished;
         if (inQuiz) {
           if (name === "ujian") return;
-          if (!(await askConfirm("Keluar dari ujian? Progres ujian ini tidak tersimpan.", "Keluar", true))) {
+          if (!(await confirmLeaveExam("Keluar dari ujian?"))) {
+            if (finished) return; // mode ujian: sudah dikirim
             navSuppress = true;
             location.hash = "ujian";
             return;
@@ -3798,7 +4132,7 @@ Pembahasan: penjelasan singkat</pre>
       async function goHomeSafe() {
         if (
           !$("quizView").classList.contains("hidden") && !finished &&
-          !(await askConfirm("Keluar dari ujian? Progres ujian ini tidak tersimpan.", "Keluar", true))
+          !(await confirmLeaveExam("Keluar dari ujian?"))
         )
           return;
         closeSetting();
@@ -3837,7 +4171,7 @@ Pembahasan: penjelasan singkat</pre>
       const isPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
       const fmtSize = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
 
-      let materiData = { folders: [] }, materiEditId = null, mDraft = null, readUrls = [], readToken = 0, pdfIOs = [];
+      let materiData = { folders: [] }, materiEditId = null, mDraft = null, readUrls = [], readToken = 0, pdfIOs = [], readPages = [];
 
       // ===== 9. Materi (folder) =====
       let materiFolderId = null;
@@ -3894,7 +4228,7 @@ Pembahasan: penjelasan singkat</pre>
       }
       function saveMateri() {
         if (!store.set(KEYS.materi, materiData))
-          showToast("Materi belum tersimpan permanen (penyimpanan browser diblokir/penuh).", true);
+          showToast("Materi belum tersimpan permanen karena penyimpanan browser diblokir atau penuh.", true);
       }
       function fmtMateri(t) {
         return esc(t)
@@ -3909,7 +4243,7 @@ Pembahasan: penjelasan singkat</pre>
       async function openMateri(keepFolder = false) {
         if (
           !$("quizView").classList.contains("hidden") && !finished &&
-          !(await askConfirm("Ujian sedang berjalan. Keluar dan buka materi? Progres ujian ini tidak tersimpan.", "Keluar", true))
+          !(await confirmLeaveExam("Ujian sedang berjalan. Keluar dan buka materi?"))
         )
           return;
         if (!keepFolder) materiFolderId = null;
@@ -3954,10 +4288,14 @@ Pembahasan: penjelasan singkat</pre>
       }
       // Isi menu ⋮ per materi / folder. Item "Hapus" selalu ditambahkan otomatis oleh kebab().
       // Mau tambah aksi baru? Cukup tambah satu baris { label, fn } di sini.
-      const materiMenuItems = (id) => [
-        { label: "Tambah Teks", fn: () => openMateriAdd(id) },
-        { label: "Ubah Nama", fn: () => openRename("materi", id) },
-      ];
+      const materiMenuItems = (id) => {
+        const m = findMateri(id);
+        return [
+          { label: "Tambah Teks", fn: () => openMateriAdd(id) },
+          ...(m && m.mode === "file" ? [{ label: "Tambah File", fn: () => openMateriAddFile(id) }] : []),
+          { label: "Ubah Nama", fn: () => openRename("materi", id) },
+        ];
+      };
       const folderMenuItems = (id) => [{ label: "Ubah Nama", fn: () => openRename("folder", id) }];
       const materiMenu = (ev, id, fromReader) => kebab(ev, () => deleteMateri(id, fromReader), materiMenuItems(id));
       const folderMenu = (ev, id) => kebab(ev, () => deleteFolder(id), folderMenuItems(id));
@@ -4140,20 +4478,27 @@ Pembahasan: penjelasan singkat</pre>
             };
             el.appendChild(c);
             io.observe(c);
+            pvRegister({ t: "pdf", pdf, n: p }, c);
           }
         } catch (err) {
           el.insertAdjacentHTML("beforeend", '<i class="text-rose-500">Gagal menampilkan PDF.</i>');
         }
       }
       function revokeReadUrls() {
+        closePageViewer();
+        new Set(readPages.map((p) => p.pdf).filter(Boolean)).forEach((d) => { try { d.destroy(); } catch (e) {} });
+        readPages = [];
         readUrls.forEach((u) => URL.revokeObjectURL(u));
         readUrls = [];
         pdfIOs.forEach((o) => o.disconnect());
         pdfIOs = [];
       }
-      async function openMateriRead(id) {
+      async function openMateriRead(id, keepManage) {
         const m = findMateri(id);
         if (!m) return;
+        materiReadId = id;
+        if (!keepManage) materiManage = false;
+        paintManageBtn();
         revokeReadUrls();
         const tok = ++readToken;
         $("materiReadTitle").innerText = m.title;
@@ -4165,14 +4510,14 @@ Pembahasan: penjelasan singkat</pre>
         $("materiDelBtn").onclick = (ev) => materiMenu(ev, id, true);
         $("materiReadModal").classList.remove("hidden");
         if (m.mode !== "file") {
-          body.innerHTML = fmtMateri(m.content);
-          typeset(body);
+          renderMateriText(m);
           return;
         }
         body.innerHTML = "";
         const wrap = document.createElement("div");
         wrap.className = "space-y-6";
         body.appendChild(wrap);
+        if (m.files && m.files.length) wrap.insertAdjacentHTML("beforeend", '<div class="text-[11px] text-slate-400">Ketuk halaman untuk membukanya satu layar penuh, lalu geser untuk pindah halaman.</div>');
         for (const f of m.files) {
           const sec = document.createElement("div");
           sec.innerHTML = `<div class="text-xs font-semibold text-slate-500 mb-2 break-words">${isImg(f) ? "Gambar" : "PDF"} \u00b7 ${esc(f.name)} <span class="font-normal text-slate-400">\u00b7 ${fmtSize(f.size)}</span></div>`;
@@ -4190,18 +4535,20 @@ Pembahasan: penjelasan singkat</pre>
             const u = URL.createObjectURL(blob);
             readUrls.push(u);
             holder.innerHTML = `<img src="${u}" alt="${esc(f.name)}" class="max-w-full h-auto mx-auto rounded-lg border border-slate-200">`;
+            pvRegister({ t: "img", url: u }, holder.querySelector("img"));
           } else if (isPdf(f)) await renderPdfInto(holder, blob, tok);
           else holder.innerHTML = `<pre class="whitespace-pre-wrap font-sans text-sm">${esc(await blob.text())}</pre>`;
         }
-        if (tok === readToken && m.note) {
-          const n = document.createElement("div");
-          n.className = "border-t border-slate-200 pt-4";
-          n.innerHTML = '<div class="text-xs font-semibold text-slate-500 mb-2">Catatan tambahan</div>' + fmtMateri(m.note);
-          wrap.appendChild(n);
-          typeset(n);
+        if (tok === readToken) {
+          const nb = document.createElement("div");
+          nb.id = "materiNoteBox";
+          wrap.appendChild(nb);
+          renderMateriText(m);
         }
       }
       function closeMateriRead() {
+        materiManage = false;
+        paintManageBtn();
         readToken++;
         revokeReadUrls();
         $("materiReadModal").classList.add("hidden");
@@ -4214,6 +4561,7 @@ Pembahasan: penjelasan singkat</pre>
         materiAddId = id;
         $("materiAddInfo").innerText = m.title;
         $("materiAddInput").value = "";
+        $("materiAddFile").value = "";
         $("materiAddModal").classList.remove("hidden");
         setTimeout(() => $("materiAddInput").focus(), 50);
       }
@@ -4233,7 +4581,7 @@ Pembahasan: penjelasan singkat</pre>
         const id = materiAddId;
         closeMateriAdd();
         renderMateri();
-        if (reading) openMateriRead(id);
+        if (reading) openMateriRead(id, true);
         showToast("Teks ditambahkan.");
       }
       async function deleteMateri(id, fromReader) {
@@ -4378,7 +4726,13 @@ Pembahasan: penjelasan singkat</pre>
         const f = e.target.files[0];
         if (!f) return;
         try {
-          $("materiContentInput").value = await readTextOrPdf(f);
+          showToast("Membaca file...");
+          const t = (await readTextOrPdf(f)).trim(), ta = $("materiContentInput");
+          if (!t) throw new Error("Tidak ada teks yang terbaca dari file ini (mungkin PDF scan).");
+          const had = ta.value.trim();
+          // materi yang sudah berisi: teks dari file ditambahkan di bagian bawah, bukan menimpa
+          ta.value = had ? ta.value.replace(/\s+$/, "") + "\n\n" + t : t;
+          showToast(had ? "Teks dari file ditambahkan di bagian bawah." : "Teks dari file dimuat.");
         } catch (err) {
           showToast(err.message, true);
         }
@@ -4483,7 +4837,7 @@ Pembahasan: penjelasan singkat</pre>
         btn.innerText = "Unduh Cadangan";
       }
       // ----- Validasi isi file cadangan -----
-      // Cadangan dari orang lain tidak boleh menyisipkan kode. Fungsi ini menolak bentuk data yang tidak wajar.
+      // Cadangan dari orang lain tidak boleh menyisipkan kode. Fungsi ini menolak bentuk data yang tidak valid.
       // Mengembalikan teks alasan penolakan, atau null bila cadangan aman dipulihkan.
       const SAFE_IMG = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]*$/;
       const SAFE_MIME = /^[\w.+-]+\/[\w.+-]+$/;
@@ -4527,12 +4881,12 @@ Pembahasan: penjelasan singkat</pre>
             hist.forEach((h) => {
               if (!isObj(h)) bad("data riwayat");
               ["time", "total", "correct", "wrong", "blank", "ragu", "score", "seconds"].forEach((f) => {
-                if (h[f] != null && !isNum(h[f])) bad("angka riwayat tidak wajar"); // null (dari NaN) tidak berbahaya
+                if (h[f] != null && !isNum(h[f])) bad("angka riwayat tidak valid"); // null (dari NaN) tidak berbahaya
               });
               if (h.detail !== undefined) {
                 if (!Array.isArray(h.detail)) bad("detail riwayat");
                 h.detail.forEach((d) => {
-                  if (!isObj(d) || !isNum(d.n) || !["Benar", "Salah", "Kosong"].includes(d.s)) bad("detail riwayat tidak wajar");
+                  if (!isObj(d) || !isNum(d.n) || !["Benar", "Salah", "Kosong"].includes(d.s)) bad("detail riwayat tidak valid");
                 });
               }
             });
@@ -4541,7 +4895,7 @@ Pembahasan: penjelasan singkat</pre>
           if (rv !== undefined) {
             if (!isObj(rv)) bad("data ulangan terjadwal");
             Object.values(rv).forEach((it) => {
-              if (!isObj(it) || typeof it.s !== "string" || !isNum(it.box) || !isNum(it.due)) bad("data ulangan terjadwal tidak wajar");
+              if (!isObj(it) || typeof it.s !== "string" || !isNum(it.box) || !isNum(it.due)) bad("data ulangan terjadwal tidak valid");
             });
           }
           const mat = ls[KEYS.materi];
@@ -4579,7 +4933,7 @@ Pembahasan: penjelasan singkat</pre>
         }
         const reason = validateBackup(data);
         if (reason) {
-          showToast("Cadangan ditolak karena isinya tidak wajar (" + reason + "). Data Anda tidak diubah.", true);
+          showToast("Cadangan ditolak karena isinya tidak valid (" + reason + "). Data Anda tidak diubah.", true);
           return;
         }
         if (!(await askConfirm("Semua data di perangkat ini akan diganti dengan isi cadangan. Lanjutkan?", "Pulihkan", true))) return;
@@ -4612,7 +4966,7 @@ Pembahasan: penjelasan singkat</pre>
       const GUIDE_STEPS = [
         { t: "Selamat datang", h: () => `<p class="text-sm text-slate-600">Aplikasi ini membantu kamu latihan soal dan belajar materi. Semua data tersimpan di perangkatmu sendiri.</p><p class="text-sm text-slate-600 mt-3">Panduan singkat ini menjelaskan fungsi tiap menu. Bisa dibuka lagi kapan saja lewat <b>Pengaturan › Cara Pakai</b>.</p>` },
         { t: "Menu di bagian bawah", h: () => `<div class="space-y-3">${guideNavRows()}</div>` },
-        { t: "Cara mulai ujian", h: () => `<ol class="list-decimal pl-5 space-y-2 text-sm text-slate-600"><li>Di <b>Home</b>, pilih pelajaran.</li><li>Pilih <b>paket soal</b>, atur waktu dan opsi acak bila perlu.</li><li>Tekan <b>Mulai Kerjakan</b>.</li></ol><p class="text-xs text-slate-500 mt-3">Belum ada soal? Tambahkan lewat menu <b>Kelola Soal</b>.</p>` },
+        { t: "Cara mulai ujian", h: () => `<ol class="list-decimal pl-5 space-y-2 text-sm text-slate-600"><li>Di <b>Home</b>, pilih pelajaran.</li><li>Pilih <b>mode</b>: <b>Ujian</b> (waktu wajib, keluar dari aplikasi membuat ujian dikirim otomatis, tanpa clue) atau <b>Pembelajaran</b> (boleh tanpa waktu, waktu berhenti saat kamu keluar, ada tombol Clue).</li><li>Pilih <b>paket soal</b>, atur waktu dan opsi acak bila perlu.</li><li>Tekan <b>Mulai Kerjakan</b>.</li></ol><p class="text-xs text-slate-500 mt-3">Belum ada soal? Tambahkan lewat menu <b>Kelola Soal</b>.</p>` },
         { t: "Saat ujian berlangsung", h: () => `<ul class="space-y-2.5 text-sm text-slate-600"><li><b class="text-slate-800">Ikon kotak + nomor soal:</b> buka daftar soal dan lompat ke nomor mana saja.</li><li><b class="text-slate-800">Stimulus:</b> ketuk untuk membukanya satu halaman penuh.</li><li><b class="text-slate-800">Waktu:</b> ketuk untuk menyembunyikan atau menampilkan.</li><li><b class="text-slate-800">Ragu-ragu:</b> tandai soal yang ingin ditinjau lagi.</li><li><b class="text-slate-800">Coret jawaban:</b> tekan lama pada pilihan.</li><li><b class="text-slate-800">Titik tiga (⋮):</b> ganti tema dan ukuran teks tanpa keluar dari ujian.</li></ul>` },
         { t: "Setelah ujian", h: () => `<p class="text-sm text-slate-600">Kamu akan melihat skor, pembahasan, dan jumlah soal benar, salah, kosong, serta ragu.</p><ul class="space-y-2.5 text-sm text-slate-600 mt-3"><li><b class="text-slate-800">Ulangi soal salah:</b> kerjakan lagi hanya soal yang salah atau kosong.</li><li><b class="text-slate-800">Riwayat:</b> pantau perkembangan skormu. Buka satu riwayat untuk membagikannya atau menyimpannya sebagai PDF.</li></ul>` },
       ];
@@ -4715,7 +5069,7 @@ Pembahasan: penjelasan singkat</pre>
         const d = new Date(x.time);
         return {
           title: (x.packages || []).join(", ") || "Ujian",
-          subject: SUBJECT_NAME[x.subject] || x.subject,
+          subject: (SUBJECT_NAME[x.subject] || x.subject) + (x.mode ? (x.mode === "ujian" ? " · Mode Ujian" : " · Mode Pembelajaran") : ""),
           when: d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) + ", " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
           sum: `Nilai ${x.score} · ${x.correct} benar, ${x.wrong} salah, ${x.blank} kosong, ${x.ragu} ragu · ${fmtDur(x.seconds)}`,
         };
@@ -4805,6 +5159,515 @@ Pembahasan: penjelasan singkat</pre>
       if (window.matchMedia) {
         try { matchMedia("(display-mode: standalone)").addEventListener("change", paintInstall); } catch (e) {}
       }
+
+
+      // ===== Penampil halaman materi (satu halaman memenuhi layar, geser untuk pindah) =====
+      let pvIdx = 0, pvZoom = 1, pvTok = 0, pvStart = null, pvLastTap = null;
+      const pvOpen = () => !$("pageViewer").classList.contains("hidden");
+      function pvRegister(entry, el) {
+        entry.i = readPages.length;
+        readPages.push(entry);
+        el.addEventListener("click", () => openPageViewer(entry.i));
+      }
+      function openPageViewer(i) {
+        pvIdx = Math.max(0, Math.min(i, readPages.length - 1));
+        pvZoom = 1;
+        $("pageViewer").classList.remove("hidden");
+        renderPv(true);
+      }
+      function closePageViewer() {
+        pvTok++;
+        const v = $("pageViewer");
+        if (!v || v.classList.contains("hidden")) return;
+        v.classList.add("hidden");
+        const cv = $("pvCanvas");
+        try { if (cv._task) cv._task.cancel(); } catch (e) {}
+        $("pvImg").removeAttribute("src");
+      }
+      function pvGo(d) {
+        const n = pvIdx + d;
+        if (n < 0 || n >= readPages.length) return;
+        pvIdx = n;
+        pvZoom = 1;
+        renderPv(true);
+      }
+      async function renderPv(animate) {
+        const tok = ++pvTok, pg = readPages[pvIdx];
+        if (!pg) return;
+        $("pvCount").innerText = pvIdx + 1 + " / " + readPages.length;
+        $("pvPrev").style.visibility = pvIdx > 0 ? "visible" : "hidden";
+        $("pvNext").style.visibility = pvIdx < readPages.length - 1 ? "visible" : "hidden";
+        const stage = $("pvStage"), cv = $("pvCanvas"), im = $("pvImg");
+        stage.style.overflow = pvZoom > 1 ? "auto" : "hidden";
+        stage.style.touchAction = pvZoom > 1 ? "auto" : "none";
+        const W = Math.max(50, stage.clientWidth - 8), H = Math.max(50, stage.clientHeight - 8);
+        const shown = pg.t === "img" ? im : cv, other = pg.t === "img" ? cv : im;
+        other.classList.add("hidden");
+        try { if (cv._task) cv._task.cancel(); } catch (e) {}
+        if (animate) { shown.classList.remove("q-in"); void shown.offsetWidth; shown.classList.add("q-in"); }
+        try {
+          if (pg.t === "img") {
+            if (im.getAttribute("src") !== pg.url) {
+              await new Promise((res) => { im.onload = res; im.onerror = res; im.src = pg.url; });
+            }
+            if (tok !== pvTok) return;
+            const nw = im.naturalWidth || W, nh = im.naturalHeight || H, f = Math.min(W / nw, H / nh);
+            im.style.width = nw * f * pvZoom + "px";
+            im.style.height = nh * f * pvZoom + "px";
+            im.classList.remove("hidden");
+          } else {
+            const page = await pg.pdf.getPage(pg.n);
+            if (tok !== pvTok) return;
+            const v1 = page.getViewport({ scale: 1 }), f = Math.min(W / v1.width, H / v1.height);
+            let sc = f * pvZoom * Math.min(window.devicePixelRatio || 1, 3);
+            sc = Math.min(sc, 4096 / v1.width, 4096 / v1.height);
+            const vp = page.getViewport({ scale: sc });
+            cv.width = vp.width;
+            cv.height = vp.height;
+            cv.style.width = v1.width * f * pvZoom + "px";
+            cv.style.height = v1.height * f * pvZoom + "px";
+            cv.classList.remove("hidden");
+            const task = page.render({ canvasContext: cv.getContext("2d"), viewport: vp });
+            cv._task = task;
+            await task.promise.catch(() => {});
+          }
+          if (pvZoom > 1 && tok === pvTok) {
+            stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+            stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+          }
+        } catch (err) {
+          if (tok === pvTok) showToast("Halaman tidak bisa ditampilkan.", true);
+        }
+      }
+      (function bindPageViewer() {
+        const stage = $("pvStage");
+        stage.addEventListener("pointerdown", (e) => { pvStart = pvZoom > 1 ? null : { x: e.clientX, y: e.clientY }; });
+        stage.addEventListener("pointercancel", () => { pvStart = null; });
+        stage.addEventListener("pointerup", (e) => {
+          const st = pvStart;
+          pvStart = null;
+          const now = Date.now();
+          const dx = st ? e.clientX - st.x : 0, dy = st ? e.clientY - st.y : 0;
+          if (st && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { pvLastTap = null; pvGo(dx < 0 ? 1 : -1); return; }
+          // ketuk dua kali: perbesar / kembali pas layar
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && !e.target.closest(".pv-nav")) {
+            if (pvLastTap && now - pvLastTap < 320) { pvLastTap = null; pvZoom = pvZoom > 1 ? 1 : 2.5; renderPv(false); }
+            else pvLastTap = now;
+          }
+        });
+        document.addEventListener("keydown", (e) => {
+          if (!pvOpen()) return;
+          if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); closePageViewer(); }
+          else if (e.key === "ArrowRight" || e.key === "PageDown") { e.stopImmediatePropagation(); e.preventDefault(); pvGo(1); }
+          else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.stopImmediatePropagation(); e.preventDefault(); pvGo(-1); }
+        }, true);
+        let rt = null;
+        window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (pvOpen()) renderPv(false); }, 150); });
+      })();
+
+
+      // ===== Ubah isi materi: tambah, ubah, atau hapus bagian teks (isi materi teks dan catatan pada materi file) =====
+      let materiManage = false, materiReadId = null;
+      const mKey = (m) => (m.mode === "file" ? "note" : "content");
+      const mBlocks = (t) => String(t || "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+      const ICON = {
+        edit: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+        plus: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+        trash: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+      };
+      function paintManageBtn() {
+        const b = $("materiManageBtn");
+        b.className = "px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 " + (materiManage ? "bg-indigo-600 text-white hover:bg-indigo-700" : "bg-slate-100 text-slate-700 hover:bg-slate-200");
+        b.innerHTML = materiManage ? "Selesai" : ICON.edit + "Ubah isi";
+      }
+      function renderMateriText(m) {
+        const file = m.mode === "file", box = file ? $("materiNoteBox") : $("materiReadBody");
+        if (!box) return;
+        const body = $("materiReadBody"), top = body.scrollTop, blocks = mBlocks(m[mKey(m)]);
+        if (file) box.className = blocks.length || materiManage ? "border-t border-slate-200 pt-4" : "";
+        const btn = "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium ";
+        let html = "";
+        if (materiManage)
+          html += '<div class="mb-3 rounded-xl bg-indigo-50 text-indigo-700 text-xs px-3 py-2.5 leading-relaxed"><b>Mode ubah isi.</b> Teks dibagi per bagian. Pakai <b>Ubah</b> untuk mengganti, <b>Hapus</b> untuk membuang, atau <b>Sisipkan</b> untuk menambah teks baru di bawah bagian itu. Tekan <b>Selesai</b> bila sudah.</div>';
+        if (file && (blocks.length || materiManage)) html += '<div class="text-xs font-semibold text-slate-500 mb-2">Catatan tambahan</div>';
+        html += blocks
+          .map((b, i) => materiManage
+            ? `<div class="mblk mb-3 border border-slate-200 rounded-xl p-3" data-i="${i}"><div class="text-[11px] font-semibold text-slate-400 mb-1.5">Bagian ${i + 1}</div><div class="mblk-view">${fmtMateri(b)}</div><div class="flex gap-2 mt-3"><button type="button" onclick="mBlkEdit(${i})" class="${btn}bg-slate-100 text-slate-700 hover:bg-slate-200">${ICON.edit}Ubah</button><button type="button" onclick="mBlkAdd(${i + 1})" class="${btn}bg-slate-100 text-slate-700 hover:bg-slate-200">${ICON.plus}Sisipkan</button><button type="button" onclick="mBlkDel(${i})" class="${btn}bg-rose-100 text-rose-700 hover:bg-rose-200">${ICON.trash}Hapus</button></div></div>`
+            : `<div class="mblk mb-3" data-i="${i}"><div class="mblk-view">${fmtMateri(b)}</div></div>`)
+          .join("");
+        if (materiManage) {
+          if (!blocks.length) html += `<p class="text-xs text-slate-400 italic mb-3">${file ? "Belum ada catatan." : "Materi masih kosong."}</p>`;
+          html += `<button type="button" id="mBlkNewBtn" onclick="mBlkAdd(${blocks.length})" class="w-full flex items-center justify-center gap-1.5 py-2.5 border border-indigo-300 rounded-xl text-xs font-semibold text-indigo-600 hover:bg-indigo-50">${ICON.plus}${file ? "Tambah catatan" : "Tambah teks di akhir"}</button>`;
+        }
+        box.innerHTML = html;
+        typeset(box);
+        body.scrollTop = top;
+      }
+      function toggleMateriManage() {
+        const m = findMateri(materiReadId);
+        if (!m) return;
+        materiManage = !materiManage;
+        paintManageBtn();
+        renderMateriText(m);
+      }
+      function mBlkSave(m, blocks) {
+        const key = mKey(m), v = blocks.join("\n\n");
+        if (v) m[key] = v;
+        else if (m.mode === "file") delete m.note;
+        else m[key] = "";
+        m.updated = Date.now();
+        saveMateri();
+        renderMateri();
+        renderMateriText(m);
+      }
+      const mBlkEditor = (label, initial, onSave) => `<div class="text-xs font-semibold text-slate-600 mb-1.5">${label}</div><textarea id="mBlkTa" rows="6" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white" placeholder="Tulis teks di sini...">${esc(initial)}</textarea><p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Judul: awali baris dengan #. Poin: awali dengan -. Baris kosong memisahkan bagian.</p><div class="flex gap-2 mt-2.5"><button type="button" onclick="renderMateriText(findMateri(materiReadId))" class="flex-1 py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Batal</button><button type="button" onclick="${onSave}" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Simpan</button></div>`;
+      function mBlkEdit(i) {
+        const m = findMateri(materiReadId);
+        if (!m) return;
+        const el = $("materiReadModal").querySelector('.mblk[data-i="' + i + '"]');
+        if (!el) return;
+        el.innerHTML = mBlkEditor("Ubah Bagian " + (i + 1), mBlocks(m[mKey(m)])[i] || "", `mBlkCommit(${i}, 1)`);
+        $("mBlkTa").focus();
+      }
+      function mBlkAdd(at) {
+        const m = findMateri(materiReadId);
+        if (!m) return;
+        const box = m.mode === "file" ? $("materiNoteBox") : $("materiReadBody"), old = box.querySelector("#mBlkNew");
+        if (old) old.remove();
+        const wrap = document.createElement("div");
+        wrap.id = "mBlkNew";
+        wrap.className = "mb-3 border-2 border-indigo-300 rounded-xl p-3";
+        wrap.innerHTML = mBlkEditor("Teks baru (akan jadi Bagian " + (at + 1) + ")", "", `mBlkCommit(${at}, 0)`);
+        const ref = box.querySelector('.mblk[data-i="' + at + '"]') || box.querySelector("#mBlkNewBtn");
+        box.insertBefore(wrap, ref);
+        $("mBlkTa").focus();
+        wrap.scrollIntoView({ block: "nearest" });
+      }
+      function mBlkCommit(i, replaceCount) {
+        const m = findMateri(materiReadId);
+        if (!m) return;
+        const parts = mBlocks($("mBlkTa").value), blocks = mBlocks(m[mKey(m)]);
+        if (!parts.length && !replaceCount) { showToast("Teks masih kosong. Tulis sesuatu atau tekan Batal.", true); return; }
+        blocks.splice(i, replaceCount, ...parts);
+        if (!blocks.length && m.mode !== "file") { showToast("Materi teks tidak boleh kosong. Hapus materinya bila sudah tidak dipakai.", true); return; }
+        mBlkSave(m, blocks);
+        showToast(replaceCount ? "Bagian diperbarui." : "Teks ditambahkan.");
+      }
+      async function mBlkDel(i) {
+        const m = findMateri(materiReadId);
+        if (!m) return;
+        const blocks = mBlocks(m[mKey(m)]);
+        if (blocks.length <= 1 && m.mode !== "file") { showToast("Ini satu-satunya bagian teks. Hapus materinya bila sudah tidak dipakai.", true); return; }
+        const prev = blocks[i].replace(/\s+/g, " ").slice(0, 80);
+        if (!(await askConfirm("Hapus Bagian " + (i + 1) + "?\n\n\u201c" + prev + (blocks[i].length > 80 ? "…" : "") + "\u201d", "Hapus", true))) return;
+        blocks.splice(i, 1);
+        mBlkSave(m, blocks);
+        showToast("Bagian dihapus.");
+      }
+
+
+      // ===== Tambah file / teks-dari-file ke materi yang sudah ada =====
+      let materiQuickId = null;
+      async function handleMateriAddFile(e) {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        try {
+          showToast("Membaca file...");
+          const t = (await readTextOrPdf(f)).trim();
+          if (!t) throw new Error("Tidak ada teks yang terbaca dari file ini (mungkin PDF scan).");
+          const ta = $("materiAddInput");
+          ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n\n" + t : t;
+          showToast("Teks dari file dimasukkan ke kotak. Periksa lalu tekan Tambahkan.");
+        } catch (err) {
+          showToast(err.message || "Gagal membaca file.", true);
+        }
+      }
+      function openMateriAddFile(id) {
+        materiQuickId = id;
+        $("materiQuickFile").click();
+      }
+      async function handleMateriQuickFile(e) {
+        const m = findMateri(materiQuickId), files = Array.from(e.target.files);
+        e.target.value = "";
+        if (!m || !files.length) return;
+        const added = [];
+        let failed = "";
+        for (const f of files) {
+          if (!(isImg(f) || isPdf(f) || f.type === "text/plain" || /\.txt$/i.test(f.name))) { failed = "Format tidak didukung: " + f.name + ". Gunakan PDF, TXT, atau gambar."; continue; }
+          if (f.size > 20 * 1048576) { failed = f.name + " lebih dari 20 MB."; continue; }
+          const id = "fl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          try {
+            await idbPut(id, f);
+          } catch (err) {
+            failed = "File gagal disimpan (penyimpanan browser tidak tersedia atau penuh).";
+            break;
+          }
+          added.push({ id, name: f.name, type: f.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : "text/plain"), size: f.size });
+        }
+        if (added.length) {
+          m.files = (m.files || []).concat(added);
+          m.updated = Date.now();
+          saveMateri();
+          renderMateri();
+          if (!$("materiReadModal").classList.contains("hidden") && materiReadId === m.id) openMateriRead(m.id, true);
+        }
+        if (failed) showToast(failed, true);
+        else if (added.length) showToast(added.length + " file ditambahkan ke materi.");
+      }
+
+
+      // ===== Kerjakan ulang soal salah dari Riwayat =====
+      function histMissedQuestions(x) {
+        const pool = (typeof questionsData !== "undefined" && questionsData[x.subject]) || [];
+        const names = new Set((x.packages || []).map((p) => String(p).replace(/ \(Ulangi\)$/, "")));
+        const ids = new Set(Array.isArray(x.pkgIds) ? x.pkgIds : []);
+        const inPkg = (q) => ids.has(q.packageId || q.id) || names.has(q.packageName || "Soal Demo");
+        const txt = (q) => String(q.question || "").slice(0, 240);
+        const used = new Set(), found = [];
+        let missing = 0;
+        (x.detail || []).filter((d) => d.s !== "Benar").forEach((d) => {
+          const q =
+            (d.id && pool.find((c) => !used.has(c) && c.id === d.id)) ||
+            pool.find((c) => !used.has(c) && inPkg(c) && txt(c) === d.q) ||
+            pool.find((c) => !used.has(c) && txt(c) === d.q);
+          if (q) { used.add(q); found.push(q); } else missing++;
+        });
+        return { found, missing };
+      }
+      function retryFromHistory(id) {
+        const x = histById(id);
+        if (!x || !Array.isArray(x.detail)) return;
+        const { found, missing } = histMissedQuestions(x);
+        if (!found.length) {
+          showToast(missing ? "Soal-soal itu sudah tidak ada (paketnya dihapus atau diubah)." : "Tidak ada soal salah atau kosong pada riwayat ini.", true);
+          return;
+        }
+        currentSubject = x.subject;
+        currentQuestions = found.slice();
+        let mins = x.minutes > 0 ? Math.max(1, Math.ceil((x.minutes * found.length) / (x.total || found.length))) : 0;
+        isRetry = true;
+        examMode = x.mode === "ujian" ? "ujian" : "belajar";
+        if (examMode === "ujian" && !mins) mins = Math.max(1, found.length);
+        setupExam(mins);
+        lockExamEnv();
+        enterExamUI();
+        showToast("Mengulang " + found.length + " soal yang salah atau kosong" + (mins ? " · " + mins + " menit" : "") + (missing ? " (" + missing + " soal tidak ditemukan)" : ""));
+      }
+
+      // ===== Satu file berisi semuanya: stimulus + soal + kunci + clue (+ pembahasan) =====
+      // Memecah teks gabungan menjadi dua teks yang sudah dikenal aplikasi: teks stimulus (dengan penanda ### dan rentang nomor soal)
+      // dan teks soal (lengkap dengan baris Kunci, Clue, dan Pembahasan). Kunci/clue/pembahasan boleh menempel di tiap soal,
+      // atau berupa daftar bernomor di bagian akhir file ("KUNCI JAWABAN", "CLUE", "PEMBAHASAN").
+      const CMB_OPT = /^\(?[A-E][.)]\s*\S/;
+      const CMB_LABEL = /^(?:kunci|jawaban|clue|petunjuk|hint|pembahasan|penjelasan|kategori)\b[^:\-\n]{0,24}[:\-]/i;
+      const CMB_CUE = /^\s*(?:bacalah|cermatilah|cermati|simaklah|simak|perhatikan(?:lah)?)\s+(?:teks|bacaan|wacana|kutipan|cerita|puisi|gambar|tabel|data|grafik|diagram|paragraf)\b/i;
+      const CMB_ANS = "(?:[A-E]|Benar|Salah|Setuju|Tidak\\s+Setuju|Ya|Tidak)(?![A-Za-z])";
+      const CMB_PAIR = new RegExp("(\\d{1,3})\\s*[.\\-:)–]\\s*(" + CMB_ANS + "(?:\\s*[,&]\\s*" + CMB_ANS + ")*)", "gi");
+      const CMB_ENTRY = /^(\d{1,3})\s*[.)\-:–]\s*(.*)$/;
+      const cmbNormAns = (a) =>
+        a.split(/\s*[,&]\s*/).map((x) => (/^[a-e]$/i.test(x) ? x.toUpperCase() : x.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()))).join(", ");
+      function cmbPairs(txt) {
+        const out = [];
+        CMB_PAIR.lastIndex = 0;
+        let m;
+        while ((m = CMB_PAIR.exec(txt))) out.push([parseInt(m[1], 10), cmbNormAns(m[2])]);
+        return out;
+      }
+      function analyzeCombined(raw) {
+        const src = normalizeImportedText(raw).split("\n").map((x) => x.trim());
+        const lines = [];
+        src.forEach((x) => { if (x === "" && (!lines.length || lines[lines.length - 1] === "")) return; lines.push(x); });
+        const HEAD = {
+          key: /^(?:kunci(?:\s+jawaban)?|jawaban|answer\s*key)\b(?:\s+(?:dan|&)\s+pembahasan)?\s*[:\-]?\s*(.*)$/i,
+          clue: /^(?:clue|petunjuk(?:\s+jawaban)?|hint)s?\s*[:\-]?\s*(.*)$/i,
+          disc: /^(?:pembahasan|penjelasan)(?:\s+soal)?\s*[:\-]?\s*(.*)$/i,
+        };
+        const look = (i, rest) => {
+          let t = rest, c = 0;
+          for (let j = i + 1; j < lines.length && c < 6; j++) { if (lines[j] === "") continue; t += "\n" + lines[j]; c++; }
+          return t;
+        };
+        // 1. bagian akhir: daftar kunci / clue / pembahasan bernomor
+        const secs = [];
+        for (let i = 0; i < lines.length; i++) {
+          const t = lines[i];
+          if (!t) continue;
+          for (const type of ["key", "clue", "disc"]) {
+            const m = t.match(HEAD[type]);
+            if (!m) continue;
+            const rest = (m[1] || "").trim(), lk = look(i, rest);
+            const ok = type === "key"
+              ? cmbPairs(rest).length >= 2 || (!rest && cmbPairs(lk).length >= 2)
+              : !rest && lk.split("\n").filter((x) => /^\d{1,3}\s*[.)\-:–]\s*\S/.test(x)).length >= 2;
+            if (ok) { secs.push({ type, at: i, rest }); break; }
+          }
+        }
+        const bodyEnd = secs.length ? secs[0].at : lines.length;
+        const keyMap = {}, clueMap = {}, discMap = {};
+        secs.forEach((s, k) => {
+          const end = k + 1 < secs.length ? secs[k + 1].at : lines.length;
+          const body = [s.rest, ...lines.slice(s.at + 1, end)].filter((x) => x !== "");
+          if (s.type === "key") cmbPairs(body.join("\n")).forEach(([n, a]) => { if (!(n in keyMap)) keyMap[n] = a; });
+          else {
+            const map = s.type === "clue" ? clueMap : discMap;
+            let cur = null;
+            body.forEach((x) => {
+              const e = x.match(CMB_ENTRY);
+              if (e && (cur === null || parseInt(e[1], 10) === cur + 1 || parseInt(e[1], 10) === cur)) { cur = parseInt(e[1], 10); map[cur] = (map[cur] ? map[cur] + " " : "") + e[2].trim(); }
+              else if (cur !== null) map[cur] = (map[cur] + " " + x).trim();
+            });
+          }
+        });
+        // 2. awal tiap soal (bernomor berurutan dan diikuti opsi A. B. C.)
+        const body = lines.slice(0, bodyEnd);
+        const docHasOpt = body.some((x) => CMB_OPT.test(x));
+        const qs = [];
+        let expected = null;
+        const hasOptsAhead = (i, n) => {
+          if (/\bA[.)]\s.+\bB[.)]\s/.test(body[i])) return true;
+          for (let j = i + 1; j < Math.min(body.length, i + 15); j++) {
+            const t = body[j];
+            if (NUM_PREFIX.test(t) && parseInt(t.match(/\d{1,3}/)[0], 10) === n + 1) break;
+            if (CMB_OPT.test(t) || /^kategori\s*:/i.test(t)) return true;
+          }
+          return false;
+        };
+        body.forEach((t, i) => {
+          if (!t || !NUM_PREFIX.test(t) || !t.replace(NUM_PREFIX, "").trim()) return;
+          const n = parseInt(t.match(/\d{1,3}/)[0], 10);
+          if (expected !== null && !(n >= expected && n <= expected + 1)) return;
+          if (docHasOpt && !hasOptsAhead(i, n)) return;
+          qs.push({ i, n });
+          expected = n + 1;
+        });
+        if (!qs.length) return { stimulusText: "", soalText: "", stats: { questions: 0, stimuli: 0, keys: 0, clues: 0, discs: 0, missingKey: [] } };
+        // 3. potong tiap soal; cari stimulus yang menempel di akhir soal sebelumnya
+        const cueOf = (t) => STIM_HEAD.test(t) || STIM_INSTR.test(t) || CMB_CUE.test(t);
+        const stims = []; // { lines, cue, firstQ }
+        const blocks = [];
+        // teks sebelum soal pertama = stimulus pertama (judul/petunjuk umum dibuang)
+        let pre = body.slice(0, qs[0].i);
+        const JUNK = /^(?:soal|latihan|ujian|ulangan|tes|try\s*out|nama|kelas|mata\s+pelajaran|waktu|hari|tanggal|petunjuk|pilihlah|berilah|kerjakan)\b/i;
+        while (pre.length && (pre[0] === "" || JUNK.test(pre[0]) || (pre[0].length <= 60 && pre[0] === pre[0].toUpperCase() && !cueOf(pre[0])))) pre.shift();
+        while (pre.length && pre[pre.length - 1] === "") pre.pop();
+        if (pre.join(" ").length >= 40) stims.push({ lines: pre, firstQ: qs[0].n });
+        qs.forEach((q, k) => {
+          const end = k + 1 < qs.length ? qs[k + 1].i : body.length;
+          let cut = -1, seenOpt = false, lastLabel = false, blank = false;
+          for (let j = q.i + 1; j < end; j++) {
+            const t = body[j];
+            if (!t) { blank = true; continue; }
+            if ((seenOpt || lastLabel) && cueOf(t)) { cut = j; break; }
+            if (CMB_OPT.test(t)) { seenOpt = true; lastLabel = false; blank = false; continue; }
+            if (CMB_LABEL.test(t)) { lastLabel = true; blank = false; continue; }
+            if ((seenOpt || lastLabel) && blank && !/^[a-z]/.test(t)) {
+              // paragraf yang terpisah baris kosong: panjang, atau sisa teks pendek tepat sebelum soal berikutnya = stimulus tanpa penanda
+              const rest = body.slice(j, end).filter((x) => x !== "");
+              if (t.length >= 160 || (rest.length <= 4 && rest.join(" ").length >= 80 && !CMB_LABEL.test(t))) { cut = j; break; }
+            }
+            blank = false;
+          }
+          const qLines = body.slice(q.i, cut < 0 ? end : cut);
+          while (qLines.length && qLines[qLines.length - 1] === "") qLines.pop();
+          blocks.push({ n: q.n, lines: qLines });
+          if (cut >= 0 && k + 1 < qs.length) {
+            const sl = body.slice(cut, end);
+            while (sl.length && sl[sl.length - 1] === "") sl.pop();
+            stims.push({ lines: sl, firstQ: qs[k + 1].n });
+          }
+        });
+        // 4. susun stimulus: judul + rentang nomor soal
+        const lastN = qs[qs.length - 1].n;
+        const stimOut = stims.map((s, idx) => {
+          let lns = s.lines.slice(), from = s.firstQ, to = idx + 1 < stims.length ? stims[idx + 1].firstQ - 1 : lastN;
+          const first = lns[0] || "";
+          if (cueOf(first)) {
+            const h = first.match(STIM_HEAD), r = first.match(STIM_RANGE);
+            let rem = h ? h[1] : "";
+            if (r) {
+              const ns = r[1].match(/\d{1,3}/g).map(Number);
+              from = Math.min(...ns); to = Math.max(...ns);
+              if (rem && !rem.replace(new RegExp(STIM_RANGE.source, "gi"), "").replace(/[()\[\]:.,;!\-–—]|\buntuk\b|\bguna\b|\bsoal\b|\bnomor\b|\bno\b/gi, "").trim()) rem = "";
+            }
+            lns.shift();
+            if (rem) lns.unshift(rem);
+          }
+          while (lns.length && lns[0] === "") lns.shift();
+          const rng = from === to ? " untuk soal nomor " + from : " untuk soal nomor " + from + "-" + to;
+          return "### Stimulus " + (idx + 1) + rng + "\n" + lns.filter((x, i, a) => !(x === "" && a[i - 1] === "")).join("\n").trim();
+        });
+        // 5. susun soal + sisipkan kunci / clue / pembahasan yang terpisah di akhir file
+        let keys = 0, clues = 0, discs = 0;
+        const missingKey = [];
+        const soalOut = blocks.map((b) => {
+          const txt = b.lines.filter((x) => x !== "").join("\n");
+          const hasKey = /(?:^|\n)\s*(?:kunci|jawaban)\b[^\n:\-]{0,24}[:\-]/i.test(txt);
+          const hasClue = /\n\s*(?:clue|petunjuk|hint)\s*[:\-]/i.test(txt);
+          const hasDisc = /\n\s*(?:pembahasan|penjelasan)\s*[:\-]/i.test(txt);
+          let add = "";
+          if (!hasKey && keyMap[b.n]) add += "\nKunci: " + keyMap[b.n];
+          if (!hasClue && clueMap[b.n]) add += "\nClue: " + clueMap[b.n];
+          if (!hasDisc && discMap[b.n]) add += "\nPembahasan: " + discMap[b.n];
+          if (hasKey || keyMap[b.n]) keys++; else missingKey.push(b.n);
+          if (hasClue || clueMap[b.n]) clues++;
+          if (hasDisc || discMap[b.n]) discs++;
+          // kunci/clue dari daftar akhir ditaruh sebelum Pembahasan bawaan soal bila ada
+          return txt + add;
+        });
+        return {
+          stimulusText: stimOut.join("\n\n"),
+          soalText: soalOut.join("\n\n"),
+          stats: { questions: blocks.length, stimuli: stimOut.length, keys, clues, discs, missingKey },
+        };
+      }
+
+      let srcMode = "split"; // split = stimulus (File 1) + soal (File 2); combined = 1 file berisi semuanya
+      const SRC_HINT = {
+        split: "Stimulus di File 1, soal di File 2 (kunci dan clue ditulis di bawah tiap soal).",
+        combined: "Satu file berisi stimulus, soal, kunci jawaban, dan clue. Aplikasi mendeteksinya sendiri. Kunci, clue, dan pembahasan boleh di bawah tiap soal atau berupa daftar bernomor di akhir file (KUNCI JAWABAN, CLUE, PEMBAHASAN).",
+      };
+      function paintSrcMode() {
+        if (!$("srcSplit")) return;
+        const on = "bg-white shadow-sm text-indigo-600", off = "text-slate-500 hover:text-slate-700";
+        [["split", "srcSplit"], ["combined", "srcCombined"]].forEach(([m, id]) => {
+          $(id).className = "flex-1 py-2 rounded-lg text-xs font-semibold transition " + (srcMode === m ? on : off);
+          $(id).setAttribute("aria-checked", String(srcMode === m));
+        });
+        $("srcHint").innerText = SRC_HINT[srcMode];
+        $("soalLabel").innerText = srcMode === "combined" ? "File Gabungan: Stimulus + Soal + Kunci + Clue" : "File 2: Daftar Pertanyaan";
+        $("stimTextBox").classList.toggle("hidden", stimMode !== "teks" || srcMode === "combined");
+      }
+      function setSrcMode(m) {
+        if (m === "combined" && stimMode === "file") { showToast("File gabungan hanya untuk stimulus berbentuk Teks.", true); return; }
+        srcMode = m === "combined" ? "combined" : "split";
+        paintSrcMode();
+      }
+      async function loadCombinedFile(file) {
+        const st = $("soalFileStatus");
+        st.className = "text-slate-500";
+        st.innerText = "Membaca " + file.name + "...";
+        try {
+          const text = await readTextOrPdf(file, true);
+          if (!text.trim()) throw new Error("Tidak ada teks yang terbaca. PDF hasil scan atau foto tidak bisa dibaca; gunakan PDF yang teksnya bisa disorot.");
+          const r = analyzeCombined(text);
+          if (!r.stats.questions) throw new Error("Tidak ada soal yang terdeteksi. Pastikan soal diberi nomor (1. 2. 3. ...) dan punya pilihan A. B. C. D.");
+          $("stimulusTextInput").value = r.stimulusText;
+          $("soalTextInput").value = r.soalText;
+          const x = r.stats;
+          st.className = "text-emerald-600";
+          st.innerText = "✓ " + file.name + ": " + x.questions + " soal · " + x.stimuli + " stimulus · kunci " + x.keys + "/" + x.questions + " · clue " + x.clues + "/" + x.questions +
+            (x.discs ? " · pembahasan " + x.discs + "/" + x.questions : "") +
+            (x.missingKey.length ? ". Kunci belum ketemu untuk soal " + x.missingKey.slice(0, 8).join(", ") + (x.missingKey.length > 8 ? "…" : "") + ". " : ". ") +
+            "Hasilnya bisa dicek dan diperbaiki lewat tombol Ubah Soal.";
+          return true;
+        } catch (err) {
+          st.className = "text-rose-600";
+          st.innerText = "✕ " + (err && err.message ? err.message : "Gagal membaca file.");
+          return false;
+        }
+      }
+      document.addEventListener("DOMContentLoaded", paintSrcMode);
 
       // ===== Statistik per jenis soal (Riwayat) =====
       function renderTypeStats(items) {
