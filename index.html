@@ -284,6 +284,9 @@
       .fade-up { animation: fadeUp 0.4s ease-out backwards; }
       .dark-mode .donut-sub { fill: #94a3b8; }
 
+      /* Tombol ikon bulat: isi tepat di tengah lingkaran */
+      button.w-8.h-8.rounded-full { display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
+
       /* ===== Optimasi tampilan HP ===== */
       .no-sbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
       .no-sbar::-webkit-scrollbar { display: none; }
@@ -473,7 +476,7 @@
         </div>
 
         <div id="quizView" class="hidden flex-grow flex flex-col gap-3">
-          <p id="ujianNote" class="hidden -mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 py-1.5 text-center text-[11px] font-medium bg-rose-100 text-rose-700">Mode Ujian: keluar dari tab atau aplikasi = ujian langsung selesai.</p>
+          <p id="ujianNote" class="hidden -mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 py-1.5 text-center text-[11px] font-medium bg-rose-100 text-rose-700">Mode Ujian: keluar dari tab/aplikasi, layar terbagi, atau jendela melayang = ujian langsung selesai.</p>
           <!-- Bilah atas (menempel): nomor soal & kemajuan (ketuk = daftar soal), waktu (ketuk = sembunyikan), pengaturan -->
           <div id="examBar" class="sticky top-0 z-20 -mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 md:px-6 py-2 bg-white border-b border-slate-200">
             <div class="flex items-center justify-between gap-3">
@@ -501,6 +504,7 @@
               <div class="text-slate-800 font-medium mb-5 text-base leading-relaxed" id="questionText"></div>
               <div class="space-y-2.5" id="optionsContainer"></div>
               <div id="clueBox" class="hidden mt-3 rounded-xl border px-3 py-2.5 text-sm"></div>
+              <div id="checkBox" class="hidden mt-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm space-y-1"></div>
               <p id="strikeHint" class="hidden text-[11px] text-slate-400 mt-3">Tekan lama (atau klik kanan) pada pilihan untuk mencoretnya.</p>
             </div>
           </div>
@@ -509,6 +513,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <div class="flex items-center gap-2 mr-auto">
               <button onclick="toggleRagu()" id="raguBtn" class="px-3 py-2 bg-amber-50 text-amber-700 border border-amber-300 font-medium text-xs rounded-lg hover:bg-amber-100 transition"><span>Tandai Ragu</span></button>
+              <button onclick="toggleCheck()" id="checkBtn" type="button" class="hidden px-3 py-2 bg-emerald-50 text-emerald-700 border border-slate-200 font-medium text-xs rounded-lg transition">Periksa</button>
               <button onclick="toggleClue()" id="clueBtn" type="button" class="hidden px-3 py-2 bg-indigo-50 text-indigo-700 border border-slate-200 font-medium text-xs rounded-lg transition items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Clue</span></button>
               </div>
               <div class="flex gap-2 flex-1 min-w-[15rem] justify-end">
@@ -650,7 +655,7 @@
               </div>
             </section>
             <section class="space-y-2">
-              <h3 class="font-bold text-sm">Paket Tersimpan <span class="font-normal text-slate-400">· ketuk untuk mengedit</span></h3>
+              <div class="flex items-center justify-between"><h3 class="font-bold text-sm">Paket Tersimpan <span class="font-normal text-slate-400">· ketuk untuk mengedit</span></h3><button type="button" onclick="$('pkgImportFile').click()" class="px-2 py-1 text-xs font-semibold text-indigo-600">Impor Paket</button><input type="file" id="pkgImportFile" accept=".json,application/json" class="hidden" onchange="importPackage(event)" /></div>
               <input id="customSearch" type="search" autocomplete="off" placeholder="Cari paket atau isi soal..." aria-label="Cari paket tersimpan" oninput="renderCustomList()" class="hidden w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
               <div id="customQuestionsList" class="space-y-2"></div>
             </section>
@@ -675,6 +680,7 @@
                 <button type="button" data-fs="3" onclick="setFontScale(3)">Sangat Besar</button>
               </div>
             </div>
+            <button class="set-row" onclick="openSync()"><span>Sambungkan Perangkat<span id="syncSub" class="block text-[11px] font-normal text-slate-400">Samakan soal dan materi teks antara HP dan PC</span></span><span class="text-slate-400">›</span></button>
             <button class="set-row" onclick="openGuide()"><span>Cara Pakai</span><span class="text-slate-400">›</span></button>
             <button class="set-row" onclick="openAi()"><span>Buat Prompt AI</span><span class="text-slate-400">›</span></button>
             <button class="set-row" onclick="openBackup()"><span>Cadangan Data</span><span class="text-slate-400">›</span></button>
@@ -748,6 +754,31 @@
           <div id="guideDots" class="flex items-center gap-1.5"></div>
           <button id="guideNext" onclick="guideStep(1)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">Lanjut</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Sambungkan perangkat: sinkron paket soal dan materi teks lewat Supabase -->
+    <div id="syncModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[76] hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm max-h-[88vh] overflow-y-auto custom-scroll p-5 space-y-4">
+        <div class="flex items-center justify-between"><h3 class="font-bold text-base">Sambungkan Perangkat</h3><button type="button" onclick="closeSync()" class="w-8 h-8 rounded-full text-slate-400 hover:bg-slate-100" aria-label="Tutup">✕</button></div>
+        <p id="syncStatus" class="text-xs rounded-lg bg-slate-100 text-slate-600 px-3 py-2"></p>
+        <div id="syncSetup" class="space-y-3">
+          <p class="text-xs text-slate-500 leading-relaxed">Isi data proyek Supabase kamu (Project URL dan kunci <b>publishable</b>). Data ini hanya disimpan di perangkat ini.</p>
+          <input id="syncUrl" type="url" placeholder="Project URL (https://xxxx.supabase.co)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          <input id="syncKey" type="text" placeholder="Publishable key (sb_publishable_...)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          <button type="button" onclick="syncCreate()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg">Buat Ruang Baru</button>
+          <div class="text-center text-[11px] text-slate-400">atau gabung ke ruang yang sudah ada</div>
+          <input id="syncCode" type="text" placeholder="Tempel kode gabung atau tautan" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          <button type="button" onclick="syncJoinCode()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg">Gabung dengan Kode</button>
+        </div>
+        <div id="syncLinked" class="hidden space-y-3">
+          <p class="text-xs text-slate-500 leading-relaxed">Di perangkat lain, pindai QR ini dengan kamera bawaan, atau salin kode gabung. <b>QR ini sama dengan kunci ruang</b>, jangan dibagikan sembarangan.</p>
+          <div id="syncQr" class="mx-auto w-48 h-48 bg-white rounded-lg p-1"></div>
+          <button type="button" onclick="syncCopy()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg">Salin Kode Gabung</button>
+          <button type="button" onclick="syncNow(true)" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg">Sinkronkan Sekarang</button>
+          <button type="button" onclick="syncDisconnect()" class="w-full py-2 text-sm font-medium text-rose-600">Putuskan</button>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">Yang ikut tersinkron: paket soal dan materi teks. Riwayat ujian, file PDF/gambar, dan paket dengan stimulus berbentuk file tetap di tiap perangkat.</p>
       </div>
     </div>
 
@@ -1111,6 +1142,7 @@ Pembahasan: penjelasan singkat</pre>
         timerHidden: "tka_timer_hidden", // preferensi: waktu ujian disembunyikan
         guideSeen: "tka_guide_seen", // petunjuk penggunaan sudah pernah ditampilkan
         mode: "tka_exam_mode", // mode terakhir yang dipilih: ujian / belajar
+        theme: "tka_theme", // pilihan tema manual: dark / light (kosong = ikuti pengaturan HP)
         firstSeen: "tka_first_seen", // waktu pertama aplikasi dipakai (untuk pengingat cadangan)
         lastBackup: "tka_last_backup", // waktu terakhir cadangan diunduh
         backupSnooze: "tka_backup_snooze", // pengingat cadangan ditunda sampai waktu ini
@@ -1121,7 +1153,7 @@ Pembahasan: penjelasan singkat</pre>
       // Pop-up yang ikut tertutup saat tombol kembali browser ditekan.
       const MODAL_IDS = [
         "settingsPanel", "manageHelpModal", "materiReadModal", "materiEditModal",
-        "materiHelpModal", "folderModal", "aiModal", "backupModal", "materiAddModal", "guideModal", "pageViewer",
+        "materiHelpModal", "folderModal", "aiModal", "backupModal", "materiAddModal", "guideModal", "pageViewer", "syncModal",
       ];
       const closeAllModals = () => MODAL_IDS.forEach((id) => $(id).classList.add("hidden"));
       // Pembungkus localStorage berformat JSON: tidak pernah melempar error.
@@ -1459,6 +1491,11 @@ Pembahasan: penjelasan singkat</pre>
       }
       function toggleDarkMode() {
         document.body.classList.toggle("dark-mode");
+        store.set(KEYS.theme, document.body.classList.contains("dark-mode") ? "dark" : "light");
+        syncThemeLabel();
+      }
+      function applyTheme(dark) {
+        document.body.classList.toggle("dark-mode", dark);
         syncThemeLabel();
       }
 
@@ -1483,7 +1520,9 @@ Pembahasan: penjelasan singkat</pre>
         paintMgSteps();
         history.replaceState(null, "", "#beranda");
         $("patternText").innerText = INDO_PATTERN.map((t, i) => i + 1 + "=" + TYPE_SHORT[t]).join(", ");
-        if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) toggleDarkMode();
+        const sysDark = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null, savedTheme = store.get(KEYS.theme, "");
+        applyTheme(savedTheme ? savedTheme === "dark" : !!(sysDark && sysDark.matches));
+        if (sysDark && sysDark.addEventListener) sysDark.addEventListener("change", (ev) => { if (!store.get(KEYS.theme, "")) applyTheme(ev.matches); });
         offerResume();
       });
 
@@ -1494,6 +1533,7 @@ Pembahasan: penjelasan singkat</pre>
       function saveToLocalStorage() {
         lastSaveOk = store.set(KEYS.questions, questionsData);
         updateCounts();
+        syncSoon();
       }
       // ===== 4. Data paket, beranda & pilihan paket =====
       function getUnits(subject) {
@@ -1699,7 +1739,7 @@ Pembahasan: penjelasan singkat</pre>
         return out.concat(shuf(g));
       }
 
-      const EXAM_RULES = "Mode Ujian\n• Waktu wajib dipakai dan terus berjalan.\n• Kamu boleh keluar dari tab atau aplikasi, tetapi ujian langsung selesai dan dinilai saat itu juga.\n• Clue tidak tersedia.\n\nMulai sekarang?";
+      const EXAM_RULES = "Mode Ujian\n• Waktu wajib dipakai dan terus berjalan.\n• Kamu boleh keluar dari tab atau aplikasi, tetapi ujian langsung selesai dan dinilai saat itu juga. Membuka layar terbagi atau jendela melayang juga mengakhiri ujian.\n• Clue tidak tersedia.\n\nMulai sekarang?";
       async function startQuiz() {
         const ids = selectedPackageKey ? [selectedPackageKey] : [];
         if (!ids.length) { showToast("Pilih paket soal terlebih dahulu.", true); return; }
@@ -1733,6 +1773,7 @@ Pembahasan: penjelasan singkat</pre>
         struck = {};
         clueOpen = {};
         clueUsed = {};
+        checkOpen = {};
         pausedAt = 0;
         leftAt = 0;
         startTime = Date.now();
@@ -1762,6 +1803,7 @@ Pembahasan: penjelasan singkat</pre>
         hideViews("quizOptionsView", "quizView");
         $("quizView").classList.remove("hidden");
         $("ujianNote").classList.toggle("hidden", examMode !== "ujian");
+        if (examMode === "ujian") { sizeArea = {}; sizeShrunk(); }
         resultReady = false;
         examLive = true;
         keepAwake(true);
@@ -1812,7 +1854,7 @@ Pembahasan: penjelasan singkat</pre>
       // ===== Simpan otomatis ujian (bisa dilanjutkan) =====
       const SESSION_KEY = KEYS.session;
       let examLive = false, isRetry = false, lastResult = null;
-      let selMode = "", examMode = "belajar", clueOpen = {}, clueUsed = {}, pausedAt = 0, leftAt = 0;
+      let sync = {}, selMode = "", examMode = "belajar", clueOpen = {}, clueUsed = {}, checkOpen = {}, pausedAt = 0, leftAt = 0;
       function saveSession() {
         if (!examLive || finished) return;
         try {
@@ -1914,11 +1956,29 @@ Pembahasan: penjelasan singkat</pre>
         };
         document.addEventListener("pointerdown", again, true);
       });
+      // Mode ujian: tab disembunyikan, jendela kehilangan fokus (layar terbagi / jendela melayang / pindah aplikasi),
+      // atau ukuran jendela mengecil mendadak -> ujian langsung selesai.
+      function endExamLeave() {
+        if (!examActive() || examMode !== "ujian") return;
+        finishQuiz();
+        leftAt = 1; // tab tersembunyi: keterangan tampil saat pengguna kembali
+        if (document.visibilityState !== "hidden") {
+          leftAt = 0;
+          showToast("Ujian selesai otomatis karena jendela ujian kehilangan fokus (layar terbagi, jendela melayang, atau pindah aplikasi).", true);
+        }
+      }
+      let sizeArea = {};
+      function sizeShrunk() {
+        const o = innerWidth > innerHeight ? "l" : "p", a = innerWidth * innerHeight;
+        sizeArea[o] = Math.max(sizeArea[o] || 0, a);
+        return a < sizeArea[o] * 0.75;
+      }
+      window.addEventListener("blur", () => setTimeout(() => { if (examActive() && examMode === "ujian" && !document.hasFocus()) endExamLeave(); }, 200));
+      window.addEventListener("resize", () => { if (examActive() && examMode === "ujian" && sizeShrunk()) endExamLeave(); });
       function onExamLeave() {
         if (!examActive()) return;
         if (examMode === "ujian") {
-          finishQuiz();
-          leftAt = 1; // tanda: tampilkan keterangan saat pengguna kembali
+          endExamLeave();
         } else if (!pausedAt) {
           pausedAt = Date.now();
           clearInterval(timerInterval);
@@ -1969,7 +2029,7 @@ Pembahasan: penjelasan singkat</pre>
           b.className = "flex-1 py-2 rounded-lg text-xs font-semibold transition " + (on ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700");
         });
         $("modeDesc").innerText = selMode === "ujian"
-          ? "Waktu wajib dipilih. Keluar dari tab atau aplikasi = ujian langsung selesai. Tanpa clue."
+          ? "Waktu wajib dipilih. Keluar dari tab/aplikasi, layar terbagi, atau jendela melayang = ujian langsung selesai. Tanpa clue."
           : selMode === "belajar"
             ? "Boleh tanpa batas waktu. Waktu berhenti saat kamu keluar dari aplikasi. Clue bisa diminta."
             : "Pilih mode terlebih dahulu: Ujian atau Pembelajaran.";
@@ -2169,8 +2229,8 @@ Pembahasan: penjelasan singkat</pre>
           if (timeLeft <= 0) {
             clearInterval(timerInterval);
             hideToast();
-            alert("Waktu habis!");
             finishQuiz();
+            setTimeout(() => showToast("Waktu habis! Ujian diselesaikan otomatis.", true), 80);
           }
         }, 500);
       }
@@ -2305,6 +2365,7 @@ Pembahasan: penjelasan singkat</pre>
         $("finishBtn").classList.toggle("hidden", !last);
         $("prevBtn").classList.toggle("opacity-40", pos <= 0);
         paintClue();
+        paintCheck();
         renderNavPanel();
         saveSession();
         typeset($("quizView"));
@@ -3748,7 +3809,7 @@ Pembahasan: penjelasan singkat</pre>
         const box = $("mgEdit");
         box.classList.remove("hidden");
         box.innerHTML =
-          `<div class="flex items-center justify-between"><button onclick="closeMgEdit()" class="text-sm text-slate-500 hover:text-slate-800">← Kembali</button><span class="flex items-center gap-1"><span id="mgStatus" class="text-[11px] text-slate-400">✓ Tersimpan otomatis</span><button onclick="kebab(event, mgDelPkg)" class="kebab-btn" aria-label="Opsi paket" title="Opsi">⋮</button></span></div>
+          `<div class="flex items-center justify-between"><button onclick="closeMgEdit()" class="text-sm text-slate-500 hover:text-slate-800">← Kembali</button><span class="flex items-center gap-1"><button type="button" onclick="mgExport()" class="px-2 py-1 text-xs font-semibold text-indigo-600">Ekspor</button><span id="mgStatus" class="text-[11px] text-slate-400">✓ Tersimpan otomatis</span><button onclick="kebab(event, mgDelPkg)" class="kebab-btn" aria-label="Opsi paket" title="Opsi">⋮</button></span></div>
     <input data-f="name" maxlength="80" value="${esc(u.name)}" aria-label="Nama paket" class="${MG_F} !text-lg font-bold"/>` +
           groups
             .map(
@@ -4222,6 +4283,7 @@ Pembahasan: penjelasan singkat</pre>
       function saveMateri() {
         if (!store.set(KEYS.materi, materiData))
           showToast("Materi belum tersimpan permanen karena penyimpanan browser diblokir atau penuh.", true);
+        syncSoon();
       }
       function fmtMateri(t) {
         return esc(t)
@@ -5679,6 +5741,336 @@ Pembahasan: penjelasan singkat</pre>
         }
       }
       document.addEventListener("DOMContentLoaded", paintSrcMode);
+
+
+      // ----- Periksa jawaban langsung (hanya mode pembelajaran) -----
+      function paintCheck() {
+        const btn = $("checkBtn"), box = $("checkBox"), q = currentQuestions[currentIndex];
+        const on = examMode === "belajar" && !!q, open = on && checkOpen[currentIndex];
+        btn.classList.toggle("hidden", !on);
+        box.classList.toggle("hidden", !open);
+        if (!open) return;
+        const ua = userAnswers[currentIndex];
+        const [head, cls] = !answered(ua) ? ["Belum dijawab. Pilih jawaban dulu, lalu tekan Periksa lagi.", "bg-amber-50 text-amber-700"]
+          : !hasKey(q) ? ["Soal ini belum punya kunci jawaban.", "bg-slate-100 text-slate-500"]
+          : isCorrect(q, ua) ? ["Benar", "bg-emerald-50 text-emerald-700"] : ["Salah", "bg-rose-100 text-rose-700"];
+        box.className = "mt-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm space-y-1 " + cls;
+        box.innerHTML = "<b>" + head + "</b>" + (hasKey(q) ? "<div>Kunci: " + esc(fmtAns(q, q.answer)) + "</div>" : "") + (q.discussion ? '<div class="pt-1">' + esc(q.discussion) + "</div>" : "");
+      }
+      function toggleCheck() {
+        if (examMode !== "belajar") return;
+        if (checkOpen[currentIndex]) delete checkOpen[currentIndex];
+        else checkOpen[currentIndex] = 1;
+        paintCheck();
+        typeset($("checkBox"));
+      }
+
+      // ===== Ekspor / impor satu paket soal (JSON) =====
+      function mgExport() {
+        const u = mgUnit();
+        if (!u) return;
+        if (u.questions.some((q) => q.stimPage)) { showToast("Paket dengan stimulus berbentuk file belum bisa diekspor. Pakai Cadangan Data di Pengaturan.", true); return; }
+        const data = {
+          app: "BELAJAR", kind: "paket", version: 1, subject: mg.subject, name: u.name,
+          questions: u.questions.map(({ id, packageId, packageName, ...rest }) => rest),
+          images: (packageImages[u.key] || []).filter((x) => typeof x === "string"),
+        };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = (u.name || "paket").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 50) + ".paket.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast("Paket diekspor. Kirim file ini ke perangkat lain lalu pakai Impor Paket.");
+      }
+      const impStr = (v, max = 5000) => (typeof v === "string" ? v.slice(0, max) : "");
+      const impAns = (a) => (Number.isInteger(a) && a >= -1 && a < 20 ? a : null);
+      function importQuestion(x, i, pid, name, stamp) {
+        const type = x && x.type ? x.type : "pg";
+        if (!isObj(x) || !impStr(x.question).trim() || !TYPE_SHORT[type]) throw new Error("Soal ke-" + (i + 1) + " tidak valid.");
+        let answer = Array.isArray(x.answer) ? x.answer.map(impAns) : impAns(x.answer);
+        if (Array.isArray(answer) && answer.some((v) => v === null)) answer = null;
+        return {
+          id: "cust_" + stamp + "_" + i, packageId: pid, packageName: name,
+          stimulus: impStr(x.stimulus, 20000), type, question: impStr(x.question),
+          options: type === "bs" ? ["Benar", "Salah"] : (Array.isArray(x.options) ? x.options.slice(0, 10).map((o) => impStr(o, 500)) : []),
+          cats: type === "kat" && Array.isArray(x.cats) ? x.cats.slice(0, 6).map((o) => impStr(o, 100)) : undefined,
+          answer, discussion: impStr(x.discussion), clue: impStr(x.clue, 1000), needsReview: !!x.needsReview || answer === null,
+        };
+      }
+      async function importPackage(e) {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        try {
+          if (f.size > 8 * 1048576) throw new Error("File terlalu besar (maksimal 8 MB).");
+          let d;
+          try { d = JSON.parse(await f.text()); } catch (err) { throw new Error("File bukan JSON yang valid."); }
+          if (!isObj(d) || d.app !== "BELAJAR" || d.kind !== "paket" || !Array.isArray(d.questions) || !d.questions.length || d.questions.length > 500) throw new Error("Bukan file paket BELAJAR yang valid.");
+          const subject = d.subject === "mtk" ? "mtk" : "indo", stamp = Date.now(), pid = "pkg_" + stamp;
+          let name = impStr(d.name, 80).trim() || "Paket impor";
+          if (getUnits(subject).some((u) => u.name === name)) name = (name + " (impor)").slice(0, 80); // beda nama dari paket yang sudah ada
+          const qs = d.questions.map((x, i) => importQuestion(x, i, pid, name, stamp));
+          questionsData[subject].push(...qs);
+          const imgs = Array.isArray(d.images) ? d.images.filter((u) => typeof u === "string" && SAFE_IMG.test(u)) : [];
+          if (imgs.length) { packageImages[pid] = imgs; saveImages(); }
+          saveToLocalStorage();
+          $("targetSubject").value = subject;
+          $("targetSubject").dispatchEvent(new Event("change"));
+          showToast("Paket “" + name + "” diimpor: " + qs.length + " soal.");
+        } catch (err) {
+          showToast(err.message || "Gagal mengimpor paket.", true);
+        }
+      }
+
+
+      // ===== Sambungkan perangkat: sinkron paket soal + materi teks lewat Supabase =====
+      // Aturan gabung: yang terbaru menang (tanda waktu ubah per paket / materi); penghapusan ikut tersinkron.
+      const SYNC_STORE = "tka_sync";
+      const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+      const QR_JS = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+      const JOIN_HASH = location.hash; // dibaca sebelum aplikasi mengganti hash (tautan dari QR: #join=...)
+      let sbClient = null, sbChannel = null, syncTimer = null, syncBusy = false;
+      const scriptCache = {};
+      const loadScript = (src) => scriptCache[src] || (scriptCache[src] = new Promise((res, rej) => {
+        const el = document.createElement("script");
+        el.src = src;
+        el.onload = res;
+        el.onerror = () => { delete scriptCache[src]; rej(new Error("Pustaka gagal dimuat. Periksa koneksi internet.")); };
+        document.head.appendChild(el);
+      }));
+      const saveSync = () => { try { localStorage.setItem(SYNC_STORE, JSON.stringify(sync)); } catch (e) {} };
+      const hashStr = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + "." + t.length; };
+      const canonQ = (q) => ({ id: q.id, stimulus: q.stimulus || "", type: q.type || "pg", question: q.question || "", options: q.options || [], cats: q.cats || null, answer: q.answer === undefined ? null : q.answer, discussion: q.discussion || "", clue: q.clue || "", needsReview: !!q.needsReview });
+      function syncSnapshot() {
+        const out = {};
+        ["indo", "mtk"].forEach((subject) => getUnits(subject).forEach((u) => {
+          if (String(u.key).startsWith("demo_") || u.questions.some((q) => q.stimPage)) return;
+          out["paket:" + u.key] = { kind: "paket", id: u.key, data: { subject, name: u.name, questions: u.questions.map(canonQ) } };
+        }));
+        materiData.folders.forEach((f) => f.items.forEach((m) => {
+          if (m.mode !== "text" || String(m.id).startsWith("m_demo")) return;
+          out["materi:" + m.id] = { kind: "materi", id: m.id, data: { folder: f.name, title: m.title, content: m.content } };
+        }));
+        Object.values(out).forEach((o) => { o.h = hashStr(JSON.stringify(o.data)); });
+        return out;
+      }
+      function syncCleanQ(x, pid, name, i) {
+        const q = importQuestion(x, i, pid, name, 0);
+        q.id = impStr(x && x.id, 60) || q.id;
+        return q;
+      }
+      // menerapkan baris dari server; mengembalikan true bila ada yang berubah
+      function applyRows(rows) {
+        const applied = [];
+        rows.forEach((row) => {
+          const key = row.kind + ":" + row.item_id, m = sync.meta[key], u = Number(row.updated_at);
+          if (m && Math.max(m.u || 0, (m.pend && m.pend.u) || 0) >= u) return;
+          try {
+            if (row.kind === "paket") {
+              if (mg && mg.pkg === row.item_id && !$("mgEdit").classList.contains("hidden")) closeMgEdit();
+              ["indo", "mtk"].forEach((s) => { questionsData[s] = questionsData[s].filter((q) => (q.packageId || q.id) !== row.item_id); });
+              if (!row.deleted) {
+                const d = row.data, subject = d.subject === "mtk" ? "mtk" : "indo", name = impStr(d.name, 80) || "Paket";
+                if (!Array.isArray(d.questions) || d.questions.length > 500) throw new Error("paket tidak valid");
+                questionsData[subject].push(...d.questions.map((x, i) => ({ ...syncCleanQ(x, row.item_id, name, i), packageId: row.item_id, packageName: name })));
+              }
+            } else if (row.kind === "materi") {
+              materiData.folders.forEach((f) => { f.items = f.items.filter((it) => it.id !== row.item_id); });
+              if (!row.deleted) {
+                const d = row.data, fname = impStr(d.folder, 80) || "Materi";
+                let f = materiData.folders.find((x) => x.name === fname);
+                if (!f) { f = { id: "f_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: fname, items: [] }; materiData.folders.push(f); }
+                f.items.push({ id: row.item_id, title: impStr(d.title, 200) || "Materi", mode: "text", content: impStr(d.content, 200000), files: [], updated: u });
+              }
+            } else return;
+            sync.meta[key] = { u, del: !!row.deleted, h: null };
+            applied.push(key);
+          } catch (err) { /* baris rusak dilewati */ }
+        });
+        if (applied.length) {
+          const snap = syncSnapshot();
+          applied.forEach((k) => { sync.meta[k].h = snap[k] ? snap[k].h : null; });
+          store.set(KEYS.questions, questionsData);
+          store.set(KEYS.materi, materiData);
+          saveSync();
+          try { updateCounts(); renderCustomList(); renderMateri(); } catch (e) {}
+        }
+        return applied.length > 0;
+      }
+      async function getClient() {
+        if (sbClient) return sbClient;
+        if (!sync.url || !sync.key) throw new Error("Isi Project URL dan publishable key dulu.");
+        await loadScript(SUPABASE_JS);
+        const c = window.supabase.createClient(sync.url, sync.key);
+        const { data } = await c.auth.getSession();
+        if (!data || !data.session) {
+          const { error } = await c.auth.signInAnonymously();
+          if (error) throw new Error("Login anonim gagal: " + error.message + ". Pastikan Anonymous sign-ins sudah diaktifkan.");
+        }
+        return (sbClient = c);
+      }
+      async function syncPull(c) {
+        const { data, error } = await c.from("items").select("kind,item_id,data,updated_at,deleted").eq("room_id", sync.room);
+        if (error) throw new Error(error.message);
+        applyRows(data || []);
+      }
+      async function syncPush(c) {
+        const snap = syncSnapshot(), rows = [], now = Date.now();
+        const stamp = (k, h) => { const m = sync.meta[k]; const u = m && m.pend && m.pend.h === h ? m.pend.u : Math.max(now, (m ? m.u || 0 : 0) + 1); sync.meta[k] = { ...(m || {}), pend: { h, u } }; return u; };
+        Object.entries(snap).forEach(([k, o]) => {
+          const m = sync.meta[k];
+          if (m && !m.del && m.h === o.h) return;
+          rows.push({ k, h: o.h, del: false, row: { room_id: sync.room, kind: o.kind, item_id: o.id, data: o.data, updated_at: stamp(k, o.h), deleted: false } });
+        });
+        Object.entries(sync.meta).forEach(([k, m]) => {
+          if (snap[k] || m.del) return;
+          const i = k.indexOf(":");
+          rows.push({ k, h: null, del: true, row: { room_id: sync.room, kind: k.slice(0, i), item_id: k.slice(i + 1), data: null, updated_at: stamp(k, "del"), deleted: true } });
+        });
+        for (let i = 0; i < rows.length; i += 20) {
+          const part = rows.slice(i, i + 20);
+          const { error } = await c.from("items").upsert(part.map((r) => r.row), { onConflict: "room_id,kind,item_id" });
+          if (error) throw new Error(/400000|check/i.test(error.message) ? "Ada paket atau materi yang terlalu besar untuk disinkronkan." : error.message);
+          part.forEach((r) => { sync.meta[r.k] = { u: r.row.updated_at, del: r.del, h: r.h }; });
+        }
+        saveSync();
+      }
+      async function syncNow(manual) {
+        if (!sync.room || syncBusy || (examLive && !finished)) return; // tidak menyinkron saat ujian berlangsung
+        syncBusy = true;
+        try {
+          const c = await getClient();
+          await syncPull(c);
+          await syncPush(c);
+          sync.last = Date.now();
+          sync.err = "";
+          if (manual) showToast("Sinkron selesai.");
+        } catch (e) {
+          sync.err = e && e.message ? e.message : "Gagal sinkron.";
+          if (manual) showToast(sync.err, true);
+        } finally {
+          syncBusy = false;
+          saveSync();
+          paintSync();
+        }
+      }
+      function syncSoon() {
+        if (!sync || !sync.room) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => syncNow(false), 1500);
+      }
+      async function syncSubscribe() {
+        const c = await getClient();
+        if (sbChannel) c.removeChannel(sbChannel);
+        sbChannel = c.channel("room-" + sync.room)
+          .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: "room_id=eq." + sync.room }, (p) => {
+            if (p.new && p.new.kind && applyRows([p.new])) { sync.last = Date.now(); saveSync(); paintSync(); }
+          })
+          .subscribe();
+      }
+      const syncCode = () => btoa(unescape(encodeURIComponent(JSON.stringify({ u: sync.url, k: sync.key, r: sync.room })))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      function parseSyncCode(text) {
+        const t = String(text || "").trim(), m = t.match(/#join=([\w\-]+)/), code = m ? m[1] : t;
+        try {
+          const o = JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g, "+").replace(/_/g, "/")))));
+          if (!/^https:\/\/[\w.\-]+(:\d+)?$/.test(o.u) || typeof o.k !== "string" || o.k.length < 20 || o.k.length > 400 || !/^[0-9a-f-]{36}$/.test(o.r)) return null;
+          return o;
+        } catch (e) { return null; }
+      }
+      async function connectRoom(room, create) {
+        const c = await getClient();
+        if (create) {
+          const { data, error } = await c.rpc("create_room");
+          if (error) throw new Error("Gagal membuat ruang: " + error.message + ". Pastikan SQL pengaturan sudah dijalankan.");
+          room = data;
+        } else {
+          const { error } = await c.rpc("join_room", { p: room });
+          if (error) throw new Error(/tidak ada/i.test(error.message) ? "Ruang tidak ditemukan. Periksa kode gabung." : "Gagal bergabung: " + error.message);
+        }
+        sync.room = room;
+        sync.meta = {};
+        saveSync();
+        await syncSubscribe();
+        await syncNow(false);
+        paintSync();
+        showSyncQr();
+      }
+      async function syncCreate() {
+        const url = $("syncUrl").value.trim().replace(/\/+$/, ""), key = $("syncKey").value.trim();
+        if (!/^https:\/\/[\w.\-]+(:\d+)?$/.test(url) || key.length < 20) { showToast("Isi Project URL (diawali https://) dan publishable key dengan benar.", true); return; }
+        if (/service_role|sb_secret_/i.test(key)) { showToast("Itu kunci rahasia. Pakai kunci publishable (sb_publishable_...) saja.", true); return; }
+        sync = { url, key, meta: {} };
+        sbClient = null;
+        try { await connectRoom(null, true); showToast("Ruang dibuat. Pindai QR di perangkat lain."); } catch (e) { sync.room = null; saveSync(); paintSync(); showToast(e.message, true); }
+      }
+      async function syncJoinCode() {
+        const o = parseSyncCode($("syncCode").value);
+        if (!o) { showToast("Kode gabung tidak valid.", true); return; }
+        await joinFrom(o);
+      }
+      async function joinFrom(o) {
+        sync = { url: o.u, key: o.k, meta: {} };
+        sbClient = null;
+        try { await connectRoom(o.r, false); showToast("Terhubung. Soal dan materi disamakan."); } catch (e) { sync.room = null; saveSync(); paintSync(); showToast(e.message, true); }
+      }
+      function syncDisconnect() {
+        try { if (sbClient && sbChannel) sbClient.removeChannel(sbChannel); } catch (e) {}
+        sbChannel = null;
+        sync = { url: sync.url, key: sync.key, meta: {} };
+        saveSync();
+        paintSync();
+        showToast("Perangkat diputus. Data di perangkat ini tetap ada.");
+      }
+      async function syncCopy() {
+        try { await navigator.clipboard.writeText(location.origin + location.pathname + "#join=" + syncCode()); showToast("Kode gabung disalin."); } catch (e) { showToast("Tidak bisa menyalin di perangkat ini.", true); }
+      }
+      async function showSyncQr() {
+        const box = $("syncQr");
+        if (!sync.room) { box.innerHTML = ""; return; }
+        if (!/^https?:$/.test(location.protocol)) { box.innerHTML = '<p class="text-[11px] text-slate-500 p-3">Buka aplikasi dari alamat web (https) agar QR bisa dipindai. Sementara itu, pakai Salin Kode Gabung.</p>'; return; }
+        try {
+          await loadScript(QR_JS);
+          const qr = window.qrcode(0, "L");
+          qr.addData(location.origin + location.pathname + "#join=" + syncCode());
+          qr.make();
+          box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        } catch (e) { box.innerHTML = '<p class="text-[11px] text-slate-500 p-3">QR gagal dibuat. Pakai Salin Kode Gabung.</p>'; }
+      }
+      function paintSync() {
+        const on = !!sync.room, st = $("syncStatus");
+        if ($("syncSetup")) {
+          $("syncSetup").classList.toggle("hidden", on);
+          $("syncLinked").classList.toggle("hidden", !on);
+          st.innerText = on ? "Tersambung ke ruang " + sync.room.slice(0, 8) + "…" + (sync.last ? " · sinkron terakhir " + new Date(sync.last).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "") + (sync.err ? " · " + sync.err : "") : "Belum tersambung.";
+          st.className = "text-xs rounded-lg px-3 py-2 " + (sync.err && on ? "bg-rose-100 text-rose-700" : on ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600");
+        }
+        if ($("syncSub")) $("syncSub").innerText = on ? "Tersambung" + (sync.err ? " (ada kendala)" : "") : "Samakan soal dan materi teks antara HP dan PC";
+      }
+      function openSync() {
+        $("syncUrl").value = sync.url || "";
+        $("syncKey").value = sync.key || "";
+        $("syncCode").value = "";
+        paintSync();
+        $("syncModal").classList.remove("hidden");
+        if (sync.room) showSyncQr();
+      }
+      function closeSync() { $("syncModal").classList.add("hidden"); }
+      function refreshAfterSync() { try { renderHome(); } catch (e) {} }
+      window.addEventListener("online", () => syncNow(false));
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(false); });
+      document.addEventListener("DOMContentLoaded", async () => {
+        try { sync = JSON.parse(localStorage.getItem(SYNC_STORE) || "null") || {}; } catch (e) { sync = {}; }
+        if (!sync.meta) sync.meta = {};
+        paintSync();
+        const o = JOIN_HASH.startsWith("#join=") ? parseSyncCode(JOIN_HASH) : null;
+        if (o) store.set(KEYS.guideSeen, 1); // buka lewat QR: lewati panduan pertama
+        if (o && o.r !== sync.room) {
+          if (await askConfirm("Gabungkan perangkat ini ke ruang sinkron di " + o.u.replace("https://", "") + "?\n\nPaket soal dan materi teks di perangkat ini akan digabung dengan ruang tersebut.", "Gabung")) await joinFrom(o);
+        } else if (sync.room) { try { await syncSubscribe(); } catch (e) {} syncNow(false); }
+      });
 
       // ===== Statistik per jenis soal (Riwayat) =====
       function renderTypeStats(items) {

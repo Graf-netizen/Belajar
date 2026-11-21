@@ -1,5 +1,5 @@
 // Service worker BELAJAR. Naikkan VERSION setiap kali index.html diperbarui agar cache lama dibuang.
-const VERSION = 'belajar-v3';
+const VERSION = 'belajar-v4';
 // File inti: index.html wajib berhasil disimpan; sisanya (ikon, manifest) tidak boleh menggagalkan pemasangan.
 const CORE = ['./', './index.html'];
 const OPTIONAL = ['./manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
@@ -9,8 +9,12 @@ const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js',
   'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js',
   'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
+  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
 ];
+// Hanya library/font ini yang di-cache. Permintaan lain (mis. server sinkron Supabase) langsung ke jaringan agar datanya selalu terbaru.
+const LIB_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 // Jaringan lambat: setelah batas ini, tampilkan versi cache dulu (pembaruan tetap diambil di latar belakang).
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -51,7 +55,7 @@ self.addEventListener('fetch', e => {
           try { return await net; } catch (err) { return Response.error(); }
         })
     );
-  } else {
+  } else if (LIB_HOSTS.includes(url.hostname)) {
     // Library eksternal: pakai cache dulu, perbarui di latar belakang.
     e.respondWith(caches.match(req).then(cached => {
       const net = fetch(req).then(res => {
