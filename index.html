@@ -774,6 +774,7 @@
           <button type="button" onclick="syncJoinCode()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg">Gabung dengan Kode</button>
         </div>
         <div id="syncLinked" class="hidden space-y-3">
+          <p id="syncCounts" class="text-[11px] text-slate-500 leading-relaxed"></p>
           <p class="text-xs text-slate-500 leading-relaxed">Di perangkat lain, pindai QR ini dengan kamera bawaan, atau salin kode gabung. <b>QR ini sama dengan kunci ruang</b>, jangan dibagikan sembarangan.</p>
           <div id="syncQr" class="mx-auto w-48 h-48 bg-white rounded-lg p-1"></div>
           <button type="button" onclick="syncCopy()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg">Salin Kode Gabung</button>
@@ -6052,6 +6053,12 @@ Pembahasan: penjelasan singkat</pre>
           $("syncLinked").classList.toggle("hidden", !on);
           st.innerText = on ? "Tersambung ke ruang " + sync.room.slice(0, 8) + "…" + (sync.last ? " · sinkron terakhir " + new Date(sync.last).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "") + (sync.err ? " · " + sync.err : "") : "Belum tersambung.";
           st.className = "text-xs rounded-lg px-3 py-2 " + (sync.err && on ? "bg-rose-100 text-rose-700" : on ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600");
+        }
+        if (on && $("syncCounts")) {
+          const snap = syncSnapshot(), n = (k) => Object.values(snap).filter((o) => o.kind === k).length;
+          const fileM = materiData.folders.reduce((a, f) => a + f.items.filter((m) => m.mode === "file").length, 0);
+          const fileP = ["indo", "mtk"].reduce((a, sj) => a + getUnits(sj).filter((u) => !String(u.key).startsWith("demo_") && u.questions.some((q) => q.stimPage)).length, 0);
+          $("syncCounts").innerText = "Ikut tersinkron di perangkat ini: " + n("paket") + " paket soal dan " + n("materi") + " materi teks. Tidak ikut: " + fileM + " materi file dan " + fileP + " paket dengan stimulus file.";
         }
         if ($("syncSub")) $("syncSub").innerText = on ? "Tersambung" + (sync.err ? " (ada kendala)" : "") : "Samakan soal dan materi teks antara HP dan PC";
       }
