@@ -763,10 +763,12 @@
         <div class="flex items-center justify-between"><h3 class="font-bold text-base">Sambungkan Perangkat</h3><button type="button" onclick="closeSync()" class="w-8 h-8 rounded-full text-slate-400 hover:bg-slate-100" aria-label="Tutup">✕</button></div>
         <p id="syncStatus" class="text-xs rounded-lg bg-slate-100 text-slate-600 px-3 py-2"></p>
         <div id="syncSetup" class="space-y-3">
-          <p class="text-xs text-slate-500 leading-relaxed">Isi data proyek Supabase kamu (Project URL dan kunci <b>publishable</b>). Data ini hanya disimpan di perangkat ini.</p>
-          <input id="syncUrl" type="url" placeholder="Project URL (https://xxxx.supabase.co)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
-          <input id="syncKey" type="text" placeholder="Publishable key (sb_publishable_...)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
-          <button type="button" onclick="syncCreate()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg">Buat Ruang Baru</button>
+          <div id="syncFields" class="space-y-3">
+            <p class="text-xs text-slate-500 leading-relaxed">Isi data proyek Supabase kamu (Project URL dan kunci <b>publishable</b>). Data ini hanya disimpan di perangkat ini.</p>
+            <input id="syncUrl" type="url" placeholder="Project URL (https://xxxx.supabase.co)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            <input id="syncKey" type="text" placeholder="Publishable key (sb_publishable_...)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          </div>
+          <button type="button" onclick="syncCreate()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg">Buat Ruang &amp; Tampilkan QR</button>
           <div class="text-center text-[11px] text-slate-400">atau gabung ke ruang yang sudah ada</div>
           <input id="syncCode" type="text" placeholder="Tempel kode gabung atau tautan" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
           <button type="button" onclick="syncJoinCode()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg">Gabung dengan Kode</button>
@@ -5828,6 +5830,9 @@ Pembahasan: penjelasan singkat</pre>
 
       // ===== Sambungkan perangkat: sinkron paket soal + materi teks lewat Supabase =====
       // Aturan gabung: yang terbaru menang (tanda waktu ubah per paket / materi); penghapusan ikut tersinkron.
+      // >>> BISA DIGANTI: isi sekali di sini (Project URL dan kunci publishable Supabase) supaya di aplikasi tidak perlu mengetik apa pun.
+      // Keduanya memang publik; pengamannya ada di aturan akses Supabase. Kosongkan bila ingin mengisi lewat kolom di aplikasi.
+      const SYNC_URL = "", SYNC_KEY = "";
       const SYNC_STORE = "tka_sync";
       const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
       const QR_JS = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
@@ -5999,7 +6004,8 @@ Pembahasan: penjelasan singkat</pre>
         showSyncQr();
       }
       async function syncCreate() {
-        const url = $("syncUrl").value.trim().replace(/\/+$/, ""), key = $("syncKey").value.trim();
+        const baked = !!(SYNC_URL && SYNC_KEY);
+        const url = (baked ? SYNC_URL : $("syncUrl").value).trim().replace(/\/+$/, ""), key = (baked ? SYNC_KEY : $("syncKey").value).trim();
         if (!/^https:\/\/[\w.\-]+(:\d+)?$/.test(url) || key.length < 20) { showToast("Isi Project URL (diawali https://) dan publishable key dengan benar.", true); return; }
         if (/service_role|sb_secret_/i.test(key)) { showToast("Itu kunci rahasia. Pakai kunci publishable (sb_publishable_...) saja.", true); return; }
         sync = { url, key, meta: {} };
@@ -6050,6 +6056,7 @@ Pembahasan: penjelasan singkat</pre>
         if ($("syncSub")) $("syncSub").innerText = on ? "Tersambung" + (sync.err ? " (ada kendala)" : "") : "Samakan soal dan materi teks antara HP dan PC";
       }
       function openSync() {
+        $("syncFields").classList.toggle("hidden", !!(SYNC_URL && SYNC_KEY));
         $("syncUrl").value = sync.url || "";
         $("syncKey").value = sync.key || "";
         $("syncCode").value = "";
