@@ -768,6 +768,7 @@
             <input id="syncUrl" type="url" placeholder="Project URL (https://xxxx.supabase.co)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
             <input id="syncKey" type="text" placeholder="Publishable key (sb_publishable_...)" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
           </div>
+          <input id="syncPw" type="password" placeholder="Kata sandi untuk membuat ruang" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
           <button type="button" onclick="syncCreate()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg">Buat Ruang &amp; Tampilkan QR</button>
           <div class="text-center text-[11px] text-slate-400">atau gabung ke ruang yang sudah ada</div>
           <input id="syncCode" type="text" placeholder="Tempel kode gabung atau tautan" autocomplete="off" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
@@ -781,7 +782,7 @@
           <button type="button" onclick="syncNow(true)" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg">Sinkronkan Sekarang</button>
           <button type="button" onclick="syncDisconnect()" class="w-full py-2 text-sm font-medium text-rose-600">Putuskan</button>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">Yang ikut tersinkron: paket soal dan materi teks. Riwayat ujian, file PDF/gambar, dan paket dengan stimulus berbentuk file tetap di tiap perangkat.</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">Yang ikut tersinkron: paket soal dan materi, termasuk file PDF/gambar yang kecil (gambar besar dikecilkan otomatis). Riwayat ujian tetap di tiap perangkat.</p>
       </div>
     </div>
 
@@ -5833,7 +5834,7 @@ Pembahasan: penjelasan singkat</pre>
       // Aturan gabung: yang terbaru menang (tanda waktu ubah per paket / materi); penghapusan ikut tersinkron.
       // >>> BISA DIGANTI: isi sekali di sini (Project URL dan kunci publishable Supabase) supaya di aplikasi tidak perlu mengetik apa pun.
       // Keduanya memang publik; pengamannya ada di aturan akses Supabase. Kosongkan bila ingin mengisi lewat kolom di aplikasi.
-      const SYNC_URL = "", SYNC_KEY = "";
+      const SYNC_URL = "https://pmnwfrxqxrhaflvpgogr.supabase.co", SYNC_KEY = "sb_publishable_buzV5zARZI6GlAzTn6RNlw_ooXjvD0C";
       const SYNC_STORE = "tka_sync";
       const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
       const QR_JS = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
@@ -5849,16 +5850,69 @@ Pembahasan: penjelasan singkat</pre>
       }));
       const saveSync = () => { try { localStorage.setItem(SYNC_STORE, JSON.stringify(sync)); } catch (e) {} };
       const hashStr = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + "." + t.length; };
-      const canonQ = (q) => ({ id: q.id, stimulus: q.stimulus || "", type: q.type || "pg", question: q.question || "", options: q.options || [], cats: q.cats || null, answer: q.answer === undefined ? null : q.answer, discussion: q.discussion || "", clue: q.clue || "", needsReview: !!q.needsReview });
+      // ----- file kecil (PDF/gambar) ikut disinkron sebagai teks base64 di baris yang sama -----
+      const SYNC_CAP = 220 * 1024, SYNC_IMG = 120 * 1024; // batas total file per item; gambar yang lebih besar dikecilkan otomatis
+      let syncSkipped = 0;
+      const isImgType = (t) => /^image\//.test(t || "");
+      const fileCost = (f) => (isImgType(f.type) ? Math.min(f.size || 0, SYNC_IMG) : f.size || 0);
+      async function shrinkImage(blob) {
+        const bmp = await createImageBitmap(blob);
+        let scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), q = 0.75, out = blob;
+        for (let i = 0; i < 6 && out.size > SYNC_IMG; i++) {
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(bmp.width * scale));
+          c.height = Math.max(1, Math.round(bmp.height * scale));
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(bmp, 0, 0, c.width, c.height);
+          out = await new Promise((res) => c.toBlob(res, "image/jpeg", q));
+          scale *= 0.8;
+          q = Math.max(0.5, q - 0.05);
+        }
+        return out;
+      }
+      async function filesForUpload(metas) {
+        const out = [];
+        for (const f of metas) {
+          let blob = null;
+          try { blob = await idbGet(f.id); } catch (e) {}
+          if (!blob) { out.push({ ...f }); continue; } // file tidak ada di perangkat ini: kirim keterangannya saja
+          let type = f.type;
+          if (isImgType(type) && blob.size > SYNC_IMG) { blob = await shrinkImage(blob); type = "image/jpeg"; }
+          if (blob.size > SYNC_CAP) throw new Error("File “" + f.name + "” terlalu besar untuk disinkronkan (maksimal sekitar 220 KB).");
+          out.push({ ...f, type, size: blob.size, b64: await blobToB64(blob) });
+        }
+        return out;
+      }
+      async function storeFiles(list) {
+        for (const f of list || []) {
+          if (!f || typeof f.b64 !== "string" || !/^[\w\-]{1,120}$/.test(f.id || "") || f.b64.length > 400000) continue;
+          try { if (!(await idbGet(f.id))) await idbPut(f.id, b64ToBlob(f.b64, impStr(f.type, 80))); } catch (e) {}
+        }
+      }
+      const cleanFileMeta = (f) => ({ id: impStr(f.id, 120), name: impStr(f.name, 200) || "file", type: impStr(f.type, 80), size: Number.isFinite(f.size) ? f.size : 0, ...(Number.isFinite(f.pages) ? { pages: f.pages } : {}) });
+      const canonQ = (q) => ({ id: q.id, stimulus: q.stimulus || "", stimPage: q.stimPage || null, type: q.type || "pg", question: q.question || "", options: q.options || [], cats: q.cats || null, answer: q.answer === undefined ? null : q.answer, discussion: q.discussion || "", clue: q.clue || "", needsReview: !!q.needsReview });
       function syncSnapshot() {
         const out = {};
+        syncSkipped = 0;
+        const cost = (files) => files.reduce((a, f) => a + fileCost(f), 0);
         ["indo", "mtk"].forEach((subject) => getUnits(subject).forEach((u) => {
-          if (String(u.key).startsWith("demo_") || u.questions.some((q) => q.stimPage)) return;
-          out["paket:" + u.key] = { kind: "paket", id: u.key, data: { subject, name: u.name, questions: u.questions.map(canonQ) } };
+          if (String(u.key).startsWith("demo_")) return;
+          const sf = u.questions.some((q) => q.stimPage) ? ((stimFiles[u.key] || {}).files || []).map(({ id, name, type, size, pages }) => ({ id, name, type, size, pages })) : [];
+          if (cost(sf) > SYNC_CAP) { syncSkipped++; return; }
+          const data = { subject, name: u.name, questions: u.questions.map(canonQ) };
+          if (sf.length) data.stimFiles = sf;
+          out["paket:" + u.key] = { kind: "paket", id: u.key, data };
         }));
         materiData.folders.forEach((f) => f.items.forEach((m) => {
-          if (m.mode !== "text" || String(m.id).startsWith("m_demo")) return;
-          out["materi:" + m.id] = { kind: "materi", id: m.id, data: { folder: f.name, title: m.title, content: m.content } };
+          if (String(m.id).startsWith("m_demo")) return;
+          if (m.mode === "text") out["materi:" + m.id] = { kind: "materi", id: m.id, data: { folder: f.name, title: m.title, mode: "text", content: m.content } };
+          else if (m.mode === "file") {
+            const files = (m.files || []).map(({ id, name, type, size }) => ({ id, name, type, size }));
+            if (cost(files) > SYNC_CAP) { syncSkipped++; return; }
+            out["materi:" + m.id] = { kind: "materi", id: m.id, data: { folder: f.name, title: m.title, mode: "file", note: m.note || "", files } };
+          }
         }));
         Object.values(out).forEach((o) => { o.h = hashStr(JSON.stringify(o.data)); });
         return out;
@@ -5866,36 +5920,50 @@ Pembahasan: penjelasan singkat</pre>
       function syncCleanQ(x, pid, name, i) {
         const q = importQuestion(x, i, pid, name, 0);
         q.id = impStr(x && x.id, 60) || q.id;
+        if (Number.isInteger(x && x.stimPage) && x.stimPage > 0 && x.stimPage < 1000) q.stimPage = x.stimPage;
         return q;
       }
       // menerapkan baris dari server; mengembalikan true bila ada yang berubah
-      function applyRows(rows) {
+      async function applyRows(rows) {
         const applied = [];
-        rows.forEach((row) => {
+        for (const row of rows) {
           const key = row.kind + ":" + row.item_id, m = sync.meta[key], u = Number(row.updated_at);
-          if (m && Math.max(m.u || 0, (m.pend && m.pend.u) || 0) >= u) return;
+          if (m && Math.max(m.u || 0, (m.pend && m.pend.u) || 0) >= u) continue;
           try {
+            const d = row.data;
             if (row.kind === "paket") {
               if (mg && mg.pkg === row.item_id && !$("mgEdit").classList.contains("hidden")) closeMgEdit();
+              const oldIds = ((stimFiles[row.item_id] || {}).files || []).map((f) => f.id);
               ["indo", "mtk"].forEach((s) => { questionsData[s] = questionsData[s].filter((q) => (q.packageId || q.id) !== row.item_id); });
               if (!row.deleted) {
-                const d = row.data, subject = d.subject === "mtk" ? "mtk" : "indo", name = impStr(d.name, 80) || "Paket";
+                const subject = d.subject === "mtk" ? "mtk" : "indo", name = impStr(d.name, 80) || "Paket";
                 if (!Array.isArray(d.questions) || d.questions.length > 500) throw new Error("paket tidak valid");
-                questionsData[subject].push(...d.questions.map((x, i) => ({ ...syncCleanQ(x, row.item_id, name, i), packageId: row.item_id, packageName: name })));
-              }
+                const qs = d.questions.map((x, i) => ({ ...syncCleanQ(x, row.item_id, name, i), packageId: row.item_id, packageName: name }));
+                const sf = Array.isArray(d.stimFiles) ? d.stimFiles.slice(0, 10) : [];
+                await storeFiles(sf);
+                questionsData[subject].push(...qs);
+                if (sf.length) stimFiles[row.item_id] = { files: sf.map(cleanFileMeta) }; else delete stimFiles[row.item_id];
+                oldIds.filter((id) => !sf.some((f) => f.id === id)).forEach((id) => idbDel(id).catch(() => {}));
+              } else { oldIds.forEach((id) => idbDel(id).catch(() => {})); delete stimFiles[row.item_id]; }
+              saveStimMeta();
             } else if (row.kind === "materi") {
-              materiData.folders.forEach((f) => { f.items = f.items.filter((it) => it.id !== row.item_id); });
+              let oldIds = [];
+              materiData.folders.forEach((f) => { f.items.forEach((it) => { if (it.id === row.item_id) oldIds = (it.files || []).map((x) => x.id); }); f.items = f.items.filter((it) => it.id !== row.item_id); });
               if (!row.deleted) {
-                const d = row.data, fname = impStr(d.folder, 80) || "Materi";
+                const fname = impStr(d.folder, 80) || "Materi", isFile = d.mode === "file", fl = isFile && Array.isArray(d.files) ? d.files.slice(0, 20) : [];
+                await storeFiles(fl);
                 let f = materiData.folders.find((x) => x.name === fname);
                 if (!f) { f = { id: "f_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: fname, items: [] }; materiData.folders.push(f); }
-                f.items.push({ id: row.item_id, title: impStr(d.title, 200) || "Materi", mode: "text", content: impStr(d.content, 200000), files: [], updated: u });
-              }
-            } else return;
+                const item = { id: row.item_id, title: impStr(d.title, 200) || "Materi", mode: isFile ? "file" : "text", content: isFile ? "" : impStr(d.content, 200000), files: fl.map(cleanFileMeta), updated: u };
+                if (isFile && impStr(d.note, 200000)) item.note = impStr(d.note, 200000);
+                f.items.push(item);
+                oldIds.filter((id) => !fl.some((x) => x.id === id)).forEach((id) => idbDel(id).catch(() => {}));
+              } else oldIds.forEach((id) => idbDel(id).catch(() => {}));
+            } else continue;
             sync.meta[key] = { u, del: !!row.deleted, h: null };
             applied.push(key);
           } catch (err) { /* baris rusak dilewati */ }
-        });
+        }
         if (applied.length) {
           const snap = syncSnapshot();
           applied.forEach((k) => { sync.meta[k].h = snap[k] ? snap[k].h : null; });
@@ -5921,7 +5989,7 @@ Pembahasan: penjelasan singkat</pre>
       async function syncPull(c) {
         const { data, error } = await c.from("items").select("kind,item_id,data,updated_at,deleted").eq("room_id", sync.room);
         if (error) throw new Error(error.message);
-        applyRows(data || []);
+        await applyRows(data || []);
       }
       async function syncPush(c) {
         const snap = syncSnapshot(), rows = [], now = Date.now();
@@ -5936,6 +6004,18 @@ Pembahasan: penjelasan singkat</pre>
           const i = k.indexOf(":");
           rows.push({ k, h: null, del: true, row: { room_id: sync.room, kind: k.slice(0, i), item_id: k.slice(i + 1), data: null, updated_at: stamp(k, "del"), deleted: true } });
         });
+        // lampirkan isi file (base64) ke item yang punya file; item yang terlalu besar dilewati dan dicatat
+        let skipMsg = "";
+        for (const r of rows) {
+          if (r.del) continue;
+          try {
+            const d = r.row.data;
+            if (d.files) d.files = await filesForUpload(d.files);
+            if (d.stimFiles) d.stimFiles = await filesForUpload(d.stimFiles);
+            if (JSON.stringify(d).length > 380000) throw new Error("Ada paket atau materi yang terlalu besar untuk disinkronkan.");
+          } catch (err) { skipMsg = skipMsg || err.message; r.skip = true; }
+        }
+        rows.splice(0, rows.length, ...rows.filter((r) => !r.skip));
         for (let i = 0; i < rows.length; i += 20) {
           const part = rows.slice(i, i + 20);
           const { error } = await c.from("items").upsert(part.map((r) => r.row), { onConflict: "room_id,kind,item_id" });
@@ -5943,6 +6023,7 @@ Pembahasan: penjelasan singkat</pre>
           part.forEach((r) => { sync.meta[r.k] = { u: r.row.updated_at, del: r.del, h: r.h }; });
         }
         saveSync();
+        if (skipMsg) throw new Error(skipMsg);
       }
       async function syncNow(manual) {
         if (!sync.room || syncBusy || (examLive && !finished)) return; // tidak menyinkron saat ujian berlangsung
@@ -5972,8 +6053,8 @@ Pembahasan: penjelasan singkat</pre>
         const c = await getClient();
         if (sbChannel) c.removeChannel(sbChannel);
         sbChannel = c.channel("room-" + sync.room)
-          .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: "room_id=eq." + sync.room }, (p) => {
-            if (p.new && p.new.kind && applyRows([p.new])) { sync.last = Date.now(); saveSync(); paintSync(); }
+          .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: "room_id=eq." + sync.room }, async (p) => {
+            if (p.new && p.new.kind && (await applyRows([p.new]))) { sync.last = Date.now(); saveSync(); paintSync(); }
           })
           .subscribe();
       }
@@ -5986,11 +6067,11 @@ Pembahasan: penjelasan singkat</pre>
           return o;
         } catch (e) { return null; }
       }
-      async function connectRoom(room, create) {
+      async function connectRoom(room, create, pw) {
         const c = await getClient();
         if (create) {
-          const { data, error } = await c.rpc("create_room");
-          if (error) throw new Error("Gagal membuat ruang: " + error.message + ". Pastikan SQL pengaturan sudah dijalankan.");
+          const { data, error } = await c.rpc("create_room", { pw });
+          if (error) throw new Error(/kata sandi/i.test(error.message) ? "Kata sandi salah." : /create_room|function/i.test(error.message) ? "Fungsi kata sandi belum dipasang di Supabase. Jalankan SQL kata sandi dulu." : "Gagal membuat ruang: " + error.message);
           room = data;
         } else {
           const { error } = await c.rpc("join_room", { p: room });
@@ -6006,12 +6087,14 @@ Pembahasan: penjelasan singkat</pre>
       }
       async function syncCreate() {
         const baked = !!(SYNC_URL && SYNC_KEY);
-        const url = (baked ? SYNC_URL : $("syncUrl").value).trim().replace(/\/+$/, ""), key = (baked ? SYNC_KEY : $("syncKey").value).trim();
+        const url = (baked ? SYNC_URL : $("syncUrl").value).trim().replace(/(\/rest\/v1)?\/*$/, ""), key = (baked ? SYNC_KEY : $("syncKey").value).trim();
         if (!/^https:\/\/[\w.\-]+(:\d+)?$/.test(url) || key.length < 20) { showToast("Isi Project URL (diawali https://) dan publishable key dengan benar.", true); return; }
         if (/service_role|sb_secret_/i.test(key)) { showToast("Itu kunci rahasia. Pakai kunci publishable (sb_publishable_...) saja.", true); return; }
+        const pw = $("syncPw").value;
+        if (!pw) { showToast("Isi kata sandi untuk membuat ruang.", true); return; }
         sync = { url, key, meta: {} };
         sbClient = null;
-        try { await connectRoom(null, true); showToast("Ruang dibuat. Pindai QR di perangkat lain."); } catch (e) { sync.room = null; saveSync(); paintSync(); showToast(e.message, true); }
+        try { await connectRoom(null, true, pw); $("syncPw").value = ""; showToast("Ruang dibuat. Pindai QR di perangkat lain."); } catch (e) { sync.room = null; saveSync(); paintSync(); showToast(e.message, true); }
       }
       async function syncJoinCode() {
         const o = parseSyncCode($("syncCode").value);
@@ -6056,9 +6139,7 @@ Pembahasan: penjelasan singkat</pre>
         }
         if (on && $("syncCounts")) {
           const snap = syncSnapshot(), n = (k) => Object.values(snap).filter((o) => o.kind === k).length;
-          const fileM = materiData.folders.reduce((a, f) => a + f.items.filter((m) => m.mode === "file").length, 0);
-          const fileP = ["indo", "mtk"].reduce((a, sj) => a + getUnits(sj).filter((u) => !String(u.key).startsWith("demo_") && u.questions.some((q) => q.stimPage)).length, 0);
-          $("syncCounts").innerText = "Ikut tersinkron di perangkat ini: " + n("paket") + " paket soal dan " + n("materi") + " materi teks. Tidak ikut: " + fileM + " materi file dan " + fileP + " paket dengan stimulus file.";
+          $("syncCounts").innerText = "Ikut tersinkron di perangkat ini: " + n("paket") + " paket soal dan " + n("materi") + " materi (teks dan file kecil)." + (syncSkipped ? " Tidak ikut: " + syncSkipped + " item yang filenya lebih dari sekitar 220 KB." : "");
         }
         if ($("syncSub")) $("syncSub").innerText = on ? "Tersambung" + (sync.err ? " (ada kendala)" : "") : "Samakan soal dan materi teks antara HP dan PC";
       }
@@ -6067,6 +6148,7 @@ Pembahasan: penjelasan singkat</pre>
         $("syncUrl").value = sync.url || "";
         $("syncKey").value = sync.key || "";
         $("syncCode").value = "";
+        $("syncPw").value = "";
         paintSync();
         $("syncModal").classList.remove("hidden");
         if (sync.room) showSyncQr();
