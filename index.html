@@ -476,7 +476,7 @@
         </div>
 
         <div id="quizView" class="hidden flex-grow flex flex-col gap-3">
-          <p id="ujianNote" class="hidden -mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 py-1.5 text-center text-[11px] font-medium bg-rose-100 text-rose-700">Mode Ujian: keluar dari tab/aplikasi, layar terbagi, atau jendela melayang = ujian langsung selesai.</p>
+          <p id="ujianNote" class="hidden -mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 py-1.5 text-center text-[11px] font-medium bg-rose-100 text-rose-700">Mode Ujian: waktu tetap berjalan saat layar mati. Keluar hanya bisa dengan mengumpulkan jawaban.</p>
           <!-- Bilah atas (menempel): nomor soal & kemajuan (ketuk = daftar soal), waktu (ketuk = sembunyikan), pengaturan -->
           <div id="examBar" class="sticky top-0 z-20 -mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 md:px-6 py-2 bg-white border-b border-slate-200">
             <div class="flex items-center justify-between gap-3">
@@ -786,6 +786,14 @@
       </div>
     </div>
 
+    <!-- Peringatan layar terbagi (split screen) saat Mode Ujian: menutup soal, waktu tetap berjalan -->
+    <div id="splitGuard" class="fixed inset-0 z-[79] hidden flex items-center justify-center p-6 text-center" style="background:#0f172a;color:#fff" role="alert">
+      <div class="max-w-sm space-y-3">
+        <div class="text-lg font-bold">Layar terbagi terdeteksi</div>
+        <p class="text-sm" style="opacity:.8">Kembalikan aplikasi ke layar penuh untuk melanjutkan ujian. Soal disembunyikan dan waktu tetap berjalan.</p>
+        <div id="splitTime" class="font-mono text-2xl font-bold"></div>
+      </div>
+    </div>
     <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 z-[80] flex items-center justify-center hidden p-4">
       <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4">
         <p id="confirmMsg" class="text-sm text-slate-700" style="white-space:pre-line"></p>
@@ -1532,7 +1540,7 @@ Pembahasan: penjelasan singkat</pre>
 
       function loadFromLocalStorage() {
         const p = store.get(KEYS.questions, null);
-        if (p) questionsData = { indo: p.indo || [], mtk: p.mtk || [] };
+        if (p && typeof p === "object") questionsData = { indo: Array.isArray(p.indo) ? p.indo.filter((q) => q && typeof q === "object") : [], mtk: Array.isArray(p.mtk) ? p.mtk.filter((q) => q && typeof q === "object") : [] };
       }
       function saveToLocalStorage() {
         lastSaveOk = store.set(KEYS.questions, questionsData);
@@ -1743,7 +1751,7 @@ Pembahasan: penjelasan singkat</pre>
         return out.concat(shuf(g));
       }
 
-      const EXAM_RULES = "Mode Ujian\n• Waktu wajib dipakai dan terus berjalan.\n• Kamu boleh keluar dari tab atau aplikasi, tetapi ujian langsung selesai dan dinilai saat itu juga. Membuka layar terbagi atau jendela melayang juga mengakhiri ujian.\n• Clue tidak tersedia.\n\nMulai sekarang?";
+      const EXAM_RULES = "Mode Ujian\n• Waktu wajib dipakai dan terus berjalan, termasuk saat layar mati atau kamu berpindah aplikasi.\n• Kamu tidak bisa meninggalkan ujian. Untuk berhenti, kumpulkan jawaban.\n• Clue tidak tersedia.\n• Aplikasi web tidak bisa memblokir notifikasi. Aktifkan Jangan Ganggu (atau Sematkan Layar / Akses Terpandu) sebelum mulai.\n\nMulai sekarang?";
       async function startQuiz() {
         const ids = selectedPackageKey ? [selectedPackageKey] : [];
         if (!ids.length) { showToast("Pilih paket soal terlebih dahulu.", true); return; }
@@ -1779,7 +1787,7 @@ Pembahasan: penjelasan singkat</pre>
         clueUsed = {};
         checkOpen = {};
         pausedAt = 0;
-        leftAt = 0;
+        splitHits = 0;
         startTime = Date.now();
         finished = false;
         totalSeconds = minutes * 60;
@@ -1807,9 +1815,9 @@ Pembahasan: penjelasan singkat</pre>
         hideViews("quizOptionsView", "quizView");
         $("quizView").classList.remove("hidden");
         $("ujianNote").classList.toggle("hidden", examMode !== "ujian");
-        if (examMode === "ujian") { sizeArea = {}; sizeShrunk(); }
         resultReady = false;
         examLive = true;
+        maxArea = winArea();
         keepAwake(true);
         nav("ujian");
         $("qNavStrip").innerHTML = "";
@@ -1858,7 +1866,7 @@ Pembahasan: penjelasan singkat</pre>
       // ===== Simpan otomatis ujian (bisa dilanjutkan) =====
       const SESSION_KEY = KEYS.session;
       let examLive = false, isRetry = false, lastResult = null;
-      let sync = {}, selMode = "", examMode = "belajar", clueOpen = {}, clueUsed = {}, checkOpen = {}, pausedAt = 0, leftAt = 0;
+      let sync = {}, selMode = "", examMode = "belajar", clueOpen = {}, clueUsed = {}, checkOpen = {}, pausedAt = 0;
       function saveSession() {
         if (!examLive || finished) return;
         try {
@@ -1866,7 +1874,7 @@ Pembahasan: penjelasan singkat</pre>
             v: 1, subject: currentSubject, qs: currentQuestions, answers: userAnswers, ragu: raguState,
             seq, pos, idx: currentIndex, start: startTime, end: endTime, total: totalSeconds,
             rem: [...shownReminders], retry: isRetry, strike: struck,
-            mode: examMode,
+            mode: examMode, split: splitHits,
             remMs: totalSeconds > 0 ? Math.max(0, endTime - (pausedAt || Date.now())) : 0,
             elMs: Math.max(0, (pausedAt || Date.now()) - startTime),
           }));
@@ -1886,8 +1894,10 @@ Pembahasan: penjelasan singkat</pre>
         if (!Array.isArray(sv.qs) || !sv.qs.length || !Array.isArray(sv.seq) || !questionsData[sv.subject]) { clearSession(); return; }
         const sMode = sv.mode === "ujian" ? "ujian" : "belajar";
         const hasMs = typeof sv.remMs === "number" && typeof sv.elMs === "number";
-        // Mode pembelajaran: waktu berhenti saat aplikasi ditutup, jadi dihitung dari sisa waktu saat terakhir disimpan.
-        const expired = sMode === "ujian" ? false : hasMs ? sv.total > 0 && sv.remMs <= 0 : sv.total > 0 && Date.now() >= sv.end;
+        // Mode pembelajaran: waktu berhenti saat aplikasi ditutup. Mode ujian: waktu mengikuti jam, termasuk saat layar mati.
+        const expired = sMode === "ujian"
+          ? sv.total > 0 && Date.now() >= sv.end
+          : hasMs ? sv.total > 0 && sv.remMs <= 0 : sv.total > 0 && Date.now() >= sv.end;
         const done = sv.qs.filter((q, i) => answered((sv.answers || {})[i])).length;
         const pkg = sv.qs[0].packageName || "Soal Demo";
         if (sMode !== "ujian") {
@@ -1909,10 +1919,10 @@ Pembahasan: penjelasan singkat</pre>
         reachedMax = pos;
         currentIndex = sv.idx || 0;
         examMode = sMode;
+        splitHits = Number.isFinite(sv.split) ? sv.split : 0;
         clueOpen = {};
         clueUsed = {};
         pausedAt = 0;
-        leftAt = 0;
         if (hasMs && sMode === "belajar") {
           const now = Date.now();
           startTime = now - sv.elMs;
@@ -1927,72 +1937,109 @@ Pembahasan: penjelasan singkat</pre>
         struck = sv.strike && typeof sv.strike === "object" && !Array.isArray(sv.strike) ? sv.strike : {};
         finished = false;
         enterExamUI();
-        if (sMode === "ujian") {
-          // Mode ujian: aplikasi ditutup atau ditinggalkan saat ujian berlangsung -> ujian dikirim otomatis
-          startTime = Date.now() - (hasMs ? sv.elMs : 0);
+        if (expired) {
+          startTime = Date.now() - totalSeconds * 1000;
           finishQuiz();
-          setTimeout(() => showToast("Ujian “" + pkg + "” dikirim otomatis karena aplikasi ditutup atau ditinggalkan saat ujian berlangsung.", true), 100);
-          return;
-        }
-        if (expired) { startTime = Date.now() - totalSeconds * 1000; finishQuiz(); }
+          if (sMode === "ujian") setTimeout(() => showToast("Waktu habis saat layar mati atau aplikasi ditinggalkan. Ujian diselesaikan otomatis.", true), 80);
+        } else if (sMode === "ujian") showToast("Ujian dilanjutkan. Waktu tetap berjalan.");
       }
 
       // ===== Mode ujian / pembelajaran =====
-      // Browser tidak bisa benar-benar mengunci layar, jadi aplikasi mendeteksi saat pengguna pergi:
-      // mode ujian mengirim ujian otomatis; mode pembelajaran menjeda waktu dan melanjutkannya saat kembali.
+      // Mode ujian tidak selesai sendiri saat layar mati atau aplikasi ditinggalkan. Waktu mengikuti jam.
+      // Keluar dari ujian hanya lewat pilihan mengumpulkan. Mode pembelajaran menjeda waktu saat ditinggalkan.
       const examActive = () => examLive && !finished;
       function lockExamEnv() {
         if (examMode !== "ujian") return;
         try {
           const el = document.documentElement;
-          if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+          // Esc ditahan (bukan sekali tekan) untuk keluar layar penuh di desktop; Keyboard Lock hanya ada di Chromium
+          if (!document.fullscreenElement && el.requestFullscreen)
+            el.requestFullscreen({ navigationUI: "hide" }).then(() => { try { navigator.keyboard.lock(["Escape"]).catch(() => {}); } catch (e) {} }).catch(() => {});
         } catch (e) {}
       }
       function unlockExamEnv() {
+        setSplit(false);
+        try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {}
         try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
       }
-      document.addEventListener("fullscreenchange", () => {
-        if (document.fullscreenElement || !examActive() || examMode !== "ujian") return;
-        showToast("Layar penuh dimatikan. Ketuk layar untuk kembali. Keluar dari tab atau aplikasi akan langsung menyelesaikan ujian.", true);
+      // Layar penuh terlepas saat ujian. Layar mati / pindah aplikasi: ujian jalan terus, layar penuh dipasang lagi saat disentuh.
+      // Esc (desktop) atau gestur kembali (HP) saat layar menyala: tanya kumpulkan atau tetap di ujian.
+      let fsAsking = false;
+      function armRelock() {
+        showToast("Layar penuh dimatikan. Ketuk layar untuk kembali ke ujian. Jawaban belum dikumpulkan.", true);
         const again = () => {
           document.removeEventListener("pointerdown", again, true);
           if (examActive() && examMode === "ujian") lockExamEnv();
         };
         document.addEventListener("pointerdown", again, true);
+      }
+      document.addEventListener("fullscreenchange", () => {
+        if (document.fullscreenElement || !examActive() || examMode !== "ujian") return;
+        setTimeout(async () => { // tunggu sebentar: layar mati ikut memicu peristiwa ini
+          if (document.fullscreenElement || !examActive() || examMode !== "ujian") return;
+          if (document.visibilityState === "hidden") { armRelock(); return; }
+          if (fsAsking || !$("confirmModal").classList.contains("hidden")) return;
+          fsAsking = true;
+          try { await confirmLeaveExam("Keluar dari ujian?"); } finally { fsAsking = false; }
+          if (examActive() && examMode === "ujian") lockExamEnv();
+        }, 200);
       });
-      // Mode ujian: tab disembunyikan, jendela kehilangan fokus (layar terbagi / jendela melayang / pindah aplikasi),
-      // atau ukuran jendela mengecil mendadak -> ujian langsung selesai.
-      function endExamLeave() {
-        if (!examActive() || examMode !== "ujian") return;
-        finishQuiz();
-        leftAt = 1; // tab tersembunyi: keterangan tampil saat pengguna kembali
-        if (document.visibilityState !== "hidden") {
-          leftAt = 0;
-          showToast("Ujian selesai otomatis karena jendela ujian kehilangan fokus (layar terbagi, jendela melayang, atau pindah aplikasi).", true);
+      // ----- Deteksi layar terbagi: luas jendela (piksel fisik, kebal zoom) turun jauh dari yang terbesar selama ujian -----
+      // shortcut: hanya mendeteksi akibatnya (jendela mengecil), tidak bisa memblokir; pemblokiran sebenarnya lewat Sematkan Layar / Akses Terpandu.
+      let splitHits = 0, splitOn = false, maxArea = 0, splitTick = null, splitTimer = null;
+      const winArea = () => window.innerWidth * window.innerHeight * (window.devicePixelRatio || 1) ** 2;
+      function setSplit(on) {
+        if (on === splitOn) return;
+        splitOn = on;
+        $("splitGuard").classList.toggle("hidden", !on);
+        clearInterval(splitTick);
+        if (!on) return;
+        splitHits++;
+        saveSession();
+        const t = () => { $("splitTime").innerText = $("timerDisplay").innerText; };
+        t();
+        splitTick = setInterval(t, 1000);
+      }
+      function checkSplit() {
+        if (!examActive() || examMode !== "ujian") { setSplit(false); return; }
+        const a = winArea();
+        if (document.visibilityState === "hidden" || !(a > 0)) return; // layar mati: ukuran bisa terbaca nol
+        if (a > maxArea) maxArea = a;
+        setSplit(a < maxArea * 0.75);
+      }
+      window.addEventListener("resize", () => { clearTimeout(splitTimer); splitTimer = setTimeout(checkSplit, 300); });
+      function syncUjianClock() {
+        if (!examActive() || examMode !== "ujian" || totalSeconds <= 0) return false;
+        timeLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+        showTime();
+        clearInterval(timerInterval);
+        if (timeLeft <= 0) {
+          finishQuiz();
+          setTimeout(() => showToast("Waktu habis! Ujian diselesaikan otomatis.", true), 80);
+          return true;
         }
+        startTimer();
+        return false;
       }
-      let sizeArea = {};
-      function sizeShrunk() {
-        const o = innerWidth > innerHeight ? "l" : "p", a = innerWidth * innerHeight;
-        sizeArea[o] = Math.max(sizeArea[o] || 0, a);
-        return a < sizeArea[o] * 0.75;
-      }
-      window.addEventListener("blur", () => setTimeout(() => { if (examActive() && examMode === "ujian" && !document.hasFocus()) endExamLeave(); }, 200));
-      window.addEventListener("resize", () => { if (examActive() && examMode === "ujian" && sizeShrunk()) endExamLeave(); });
       function onExamLeave() {
         if (!examActive()) return;
         if (examMode === "ujian") {
-          endExamLeave();
-        } else if (!pausedAt) {
+          saveSession(); // layar mati / pindah aplikasi: ujian tidak dikumpulkan, waktu tetap jalan
+          return;
+        }
+        if (!pausedAt) {
           pausedAt = Date.now();
           clearInterval(timerInterval);
           saveSession();
         }
       }
       function onExamReturn() {
-        if (leftAt) { leftAt = 0; showToast("Ujian selesai otomatis karena kamu keluar dari tab atau aplikasi.", true); return; }
         if (!examActive()) { pausedAt = 0; return; }
-        if (examMode === "belajar" && pausedAt) {
+        if (examMode === "ujian") {
+          if (!syncUjianClock()) { lockExamEnv(); saveSession(); }
+          return;
+        }
+        if (pausedAt) {
           const d = Date.now() - pausedAt;
           pausedAt = 0;
           startTime += d;
@@ -2012,10 +2059,13 @@ Pembahasan: penjelasan singkat</pre>
       window.addEventListener("beforeunload", (e) => {
         if (examActive() && examMode === "ujian") { e.preventDefault(); e.returnValue = ""; return ""; }
       });
-      // Keluar lewat menu aplikasi: mode ujian mengirim ujian; mode pembelajaran membuang progres. true = boleh lanjut pindah halaman.
+      // Keluar lewat menu aplikasi. Mode ujian: kumpulkan atau tetap di ujian. Mode pembelajaran: progres dibuang. true = boleh pindah halaman.
       async function confirmLeaveExam(ctx) {
         if (examMode === "ujian") {
-          const ok = await askConfirm("Mode Ujian: jika kamu keluar, ujian akan langsung dikirim dan dinilai sekarang. Lanjutkan?", "Kirim Ujian", true);
+          const no = $("confirmNo");
+          no.innerText = "Tetap di ujian";
+          const ok = await askConfirm("Ujian masih berlangsung.\n\nKumpulkan jawaban dan lihat nilai sekarang, atau tetap mengerjakan?", "Kumpulkan");
+          no.innerText = "Batal";
           if (ok) finishQuiz();
           return false;
         }
@@ -2033,7 +2083,7 @@ Pembahasan: penjelasan singkat</pre>
           b.className = "flex-1 py-2 rounded-lg text-xs font-semibold transition " + (on ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700");
         });
         $("modeDesc").innerText = selMode === "ujian"
-          ? "Waktu wajib dipilih. Keluar dari tab/aplikasi, layar terbagi, atau jendela melayang = ujian langsung selesai. Tanpa clue."
+          ? "Waktu wajib. Ujian tidak bisa ditinggalkan; waktu tetap berjalan saat layar mati. Keluar hanya dengan mengumpulkan jawaban. Tanpa clue."
           : selMode === "belajar"
             ? "Boleh tanpa batas waktu. Waktu berhenti saat kamu keluar dari aplikasi. Clue bisa diminta."
             : "Pilih mode terlebih dahulu: Ujian atau Pembelajaran.";
@@ -2441,7 +2491,6 @@ Pembahasan: penjelasan singkat</pre>
         keepAwake(false);
         unlockExamEnv();
         pausedAt = 0;
-        leftAt = 0;
         try { localStorage.setItem("tka_strike_hint", "1"); } catch (e) {}
         clearSession();
         hideToast();
@@ -2496,6 +2545,7 @@ Pembahasan: penjelasan singkat</pre>
           correct, wrong, blank, ragu, score, detail,
           minutes: initialMinutes,
           mode: examMode,
+          split: splitHits,
           seconds: (() => { const sec = Math.round((Date.now() - startTime) / 1000); return totalSeconds > 0 ? Math.min(sec, totalSeconds) : sec; })(),
         });
         saveHistory();
@@ -3919,7 +3969,9 @@ Pembahasan: penjelasan singkat</pre>
       // ===== 8. Riwayat ujian =====
       function loadHistory() {
         const h = store.get(KEYS.history, []);
-        examHistory = Array.isArray(h) ? h : [];
+        examHistory = (Array.isArray(h) ? h : [])
+          .filter((x) => x && typeof x === "object" && !Array.isArray(x))
+          .map((x) => ({ ...x, id: typeof x.id === "string" ? x.id : "h_" + Math.random().toString(36).slice(2, 10), packages: Array.isArray(x.packages) ? x.packages.map(String) : [] }));
       }
       function saveHistory() {
         setTimeout(() => { try { renderHome(); } catch (e) {} }, 0);
@@ -4099,8 +4151,9 @@ Pembahasan: penjelasan singkat</pre>
       // Rincian seluruh soal (benar, salah, kosong) pada satu riwayat
       function historyDetailHtml(x) {
         const missedN = Array.isArray(x.detail) ? x.detail.filter((d) => d.s !== "Benar").length : 0;
-        const retry = missedN ? `<button type="button" onclick="retryFromHistory('${esc(x.id)}')" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Kerjakan Ulang Soal Salah &amp; Kosong (${missedN})</button>` : "";
-        const bar = `<div class="space-y-2">${retry}<div class="flex gap-2"><button type="button" onclick="shareHistory('${esc(x.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Bagikan</button><button type="button" onclick="printHistory('${esc(x.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Simpan PDF</button></div></div>`;
+        const retry = missedN ? `<button type="button" data-id="${esc(x.id)}" onclick="retryFromHistory(this.dataset.id)" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Kerjakan Ulang Soal Salah &amp; Kosong (${missedN})</button>` : "";
+        const sp = Number(x.split) > 0 ? `<p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Terdeteksi layar terbagi ${Math.floor(Number(x.split))} kali selama ujian.</p>` : "";
+        const bar = `<div class="space-y-2">${sp}${retry}<div class="flex gap-2"><button type="button" data-id="${esc(x.id)}" onclick="shareHistory(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Bagikan</button><button type="button" data-id="${esc(x.id)}" onclick="printHistory(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium">Simpan PDF</button></div></div>`;
         return bar + historyDetailBody(x);
       }
       function historyDetailBody(x) {
@@ -4939,7 +4992,9 @@ Pembahasan: penjelasan singkat</pre>
             if (!Array.isArray(hist)) bad("data riwayat");
             hist.forEach((h) => {
               if (!isObj(h)) bad("data riwayat");
-              ["time", "total", "correct", "wrong", "blank", "ragu", "score", "seconds"].forEach((f) => {
+              if (typeof h.id !== "string" || h.id.length > 80) bad("id riwayat tidak valid");
+              if (!Array.isArray(h.packages) || !h.packages.every((p) => typeof p === "string")) bad("nama paket riwayat tidak valid");
+              ["time", "total", "correct", "wrong", "blank", "ragu", "score", "seconds", "split"].forEach((f) => {
                 if (h[f] != null && !isNum(h[f])) bad("angka riwayat tidak valid"); // null (dari NaN) tidak berbahaya
               });
               if (h.detail !== undefined) {
@@ -4962,6 +5017,10 @@ Pembahasan: penjelasan singkat</pre>
             if (!isObj(mat) || !Array.isArray(mat.folders)) bad("data materi");
             mat.folders.forEach((f) => {
               if (!isObj(f) || !Array.isArray(f.items) || !f.items.every(isObj)) bad("data materi");
+              f.items.forEach((m) => {
+                if (typeof m.id !== "string" || (m.files !== undefined && !Array.isArray(m.files))) bad("data materi");
+                if (m.mode === "file" && !Array.isArray(m.files)) bad("data materi");
+              });
             });
           }
           if (data.files !== undefined) {
@@ -5025,7 +5084,7 @@ Pembahasan: penjelasan singkat</pre>
       const GUIDE_STEPS = [
         { t: "Selamat datang", h: () => `<p class="text-sm text-slate-600">Aplikasi ini membantu kamu latihan soal dan belajar materi. Semua data tersimpan di perangkatmu sendiri.</p><p class="text-sm text-slate-600 mt-3">Panduan singkat ini menjelaskan fungsi tiap menu. Bisa dibuka lagi kapan saja lewat <b>Pengaturan › Cara Pakai</b>.</p>` },
         { t: "Menu di bagian bawah", h: () => `<div class="space-y-3">${guideNavRows()}</div>` },
-        { t: "Cara mulai ujian", h: () => `<ol class="list-decimal pl-5 space-y-2 text-sm text-slate-600"><li>Di <b>Home</b>, pilih pelajaran.</li><li>Pilih <b>mode</b>: <b>Ujian</b> (waktu wajib, keluar dari tab atau aplikasi = ujian langsung selesai, tanpa clue) atau <b>Pembelajaran</b> (boleh tanpa waktu, waktu berhenti saat kamu keluar, ada tombol Clue).</li><li>Pilih <b>paket soal</b>, atur waktu dan opsi acak bila perlu.</li><li>Tekan <b>Mulai Kerjakan</b>.</li></ol><p class="text-xs text-slate-500 mt-3">Belum ada soal? Tambahkan lewat menu <b>Kelola Soal</b>.</p>` },
+        { t: "Cara mulai ujian", h: () => `<ol class="list-decimal pl-5 space-y-2 text-sm text-slate-600"><li>Di <b>Home</b>, pilih pelajaran.</li><li>Pilih <b>mode</b>: <b>Ujian</b> (waktu wajib, tidak bisa keluar sebelum mengumpulkan jawaban, waktu tetap berjalan saat layar mati, tanpa clue) atau <b>Pembelajaran</b> (boleh tanpa waktu, waktu berhenti saat kamu keluar, ada tombol Clue).</li><li>Pilih <b>paket soal</b>, atur waktu dan opsi acak bila perlu.</li><li>Tekan <b>Mulai Kerjakan</b>.</li></ol><p class="text-xs text-slate-500 mt-3">Belum ada soal? Tambahkan lewat menu <b>Kelola Soal</b>.</p>` },
         { t: "Saat ujian berlangsung", h: () => `<ul class="space-y-2.5 text-sm text-slate-600"><li><b class="text-slate-800">Ikon kotak + nomor soal:</b> buka daftar soal dan lompat ke nomor mana saja.</li><li><b class="text-slate-800">Stimulus:</b> ketuk untuk membukanya satu halaman penuh.</li><li><b class="text-slate-800">Waktu:</b> ketuk untuk menyembunyikan atau menampilkan.</li><li><b class="text-slate-800">Ragu-ragu:</b> tandai soal yang ingin ditinjau lagi.</li><li><b class="text-slate-800">Coret jawaban:</b> tekan lama pada pilihan.</li><li><b class="text-slate-800">Titik tiga (⋮):</b> ganti tema dan ukuran teks tanpa keluar dari ujian.</li></ul>` },
         { t: "Setelah ujian", h: () => `<p class="text-sm text-slate-600">Kamu akan melihat skor, pembahasan, dan jumlah soal benar, salah, kosong, serta ragu.</p><ul class="space-y-2.5 text-sm text-slate-600 mt-3"><li><b class="text-slate-800">Ulangi soal salah:</b> kerjakan lagi hanya soal yang salah atau kosong.</li><li><b class="text-slate-800">Riwayat:</b> pantau perkembangan skormu. Buka satu riwayat untuk membagikannya atau menyimpannya sebagai PDF.</li></ul>` },
       ];

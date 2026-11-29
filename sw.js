@@ -1,5 +1,5 @@
 // Service worker BELAJAR. Naikkan VERSION setiap kali index.html diperbarui agar cache lama dibuang.
-const VERSION = 'belajar-v4';
+const VERSION = 'belajar-v8';
 // File inti: index.html wajib berhasil disimpan; sisanya (ikon, manifest) tidak boleh menggagalkan pemasangan.
 const CORE = ['./', './index.html'];
 const OPTIONAL = ['./manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
@@ -43,7 +43,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     // File sendiri: utamakan versi terbaru dari jaringan; bila offline atau terlalu lambat, pakai cache.
     const net = fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      if (res.status === 200) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {}); } // 206/304 tidak boleh masuk cache
       return res;
     });
     e.waitUntil(net.catch(() => {}));
@@ -59,7 +59,7 @@ self.addEventListener('fetch', e => {
     // Library eksternal: pakai cache dulu, perbarui di latar belakang.
     e.respondWith(caches.match(req).then(cached => {
       const net = fetch(req).then(res => {
-        if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+        if (res && (res.status === 200 || res.type === 'opaque')) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {}); }
         return res;
       }).catch(() => cached || Response.error());
       return cached || net;
