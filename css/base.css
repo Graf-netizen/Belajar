@@ -1,0 +1,50 @@
+      :root {
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+      #app { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+      /* ===== Ukuran teks (diatur lewat variabel --fs) ===== */
+      html { font-size: calc(100% * var(--fs, 1)); }
+      .text-\[15px\] { font-size: calc(15px * var(--fs, 1)); }
+      .text-\[11px\] { font-size: calc(11px * var(--fs, 1)); }
+      .text-\[10px\] { font-size: calc(10px * var(--fs, 1)); }
+      #bottomNav button { font-size: calc(10.5px * min(var(--fs, 1), 1.2)) !important; }
+      .fs-seg button { flex: 1; padding: 0.55rem 0.25rem; border-radius: var(--radius-md); font-size: 0.75rem; font-weight: 600; color: var(--slate-500); }
+      .fs-seg button.on { background: var(--navy-800); color: var(--white); }
+      .dark-mode .fs-seg button { color: var(--ink-400); }
+      .dark-mode .fs-seg button.on { background: var(--navy-700); color: var(--white); }
+      .fs-step button { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-md); font-weight: 700; background: var(--slate-100); color: var(--slate-700); }
+      .fs-step button:disabled { opacity: 0.35; }
+      .dark-mode .fs-step button { background: var(--night-800); color: var(--ink-100); }
+      html, body { overscroll-behavior-y: contain; -webkit-text-size-adjust: 100%; }
+      button, select, input, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      @media (max-width: 640px) {
+        input, select, textarea { font-size: calc(16px * var(--fs, 1)) !important; }
+        #optionsContainer button { font-size: calc(15px * var(--fs, 1)); padding: 0.9rem 0.85rem; }
+        #quizView button { min-height: 44px; }
+        #manageModal > div, #materiReadModal > div, #materiEditModal > div { max-height: 88dvh; }
+        #detailModal > div, #quizOptionsView > div { max-height: 88dvh; overflow-y: auto; }
+      }
+      @media (max-width: 1023px) { #stimulusContainer { max-height: 38vh !important; } }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        height: env(safe-area-inset-top, 0px);
+        z-index: 10;
+        background: var(--white);
+      }
+      header.sticky { top: env(safe-area-inset-top, 0px); }
+      .custom-scroll::-webkit-scrollbar { width: 6px; }
+      .custom-scroll::-webkit-scrollbar-thumb { background: var(--slate-300); border-radius: var(--radius-xs); }
+      body { background: var(--slate-50); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+      /* saklar (toggle) */
+      .sw-track { position: relative; width: 2.5rem; height: 1.5rem; border-radius: var(--radius-pill); background: var(--slate-300); transition: background-color 0.2s; flex-shrink: 0; }
+      .sw-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.25rem; height: 1.25rem; border-radius: var(--radius-pill); background: var(--white); box-shadow: 0 1px 2px var(--a-0-0-0-25); transition: transform 0.2s; }
+      .sw:checked + .sw-track { background: var(--navy-800); }
+      .sw:checked + .sw-track::after { transform: translateX(1rem); }
+      .sw:focus-visible + .sw-track { outline: 2px solid var(--navy-800); outline-offset: 2px; }
+      .dark-mode .sw-track { background: var(--night-600); }
+      .dark-mode .sw:checked + .sw-track { background: var(--navy-700); }

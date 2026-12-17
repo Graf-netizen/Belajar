@@ -1,15 +1,23 @@
 // Service worker BELAJAR. Naikkan VERSION setiap kali index.html diperbarui agar cache lama dibuang.
-const VERSION = 'belajar-v8';
-// File inti: index.html wajib berhasil disimpan; sisanya (ikon, manifest) tidak boleh menggagalkan pemasangan.
-const CORE = ['./', './index.html'];
-const OPTIONAL = ['./manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'belajar-v27';
+// File inti (index.html, CSS, JS, data) wajib berhasil disimpan agar aplikasi jalan offline; sisanya (ikon, manifest) tidak boleh menggagalkan pemasangan.
+const CORE = [
+  './', './index.html',
+  './css/base.css', './css/themes.css', './css/layout.css', './css/components.css', './css/pixel.css', './css/refine.css', './fonts/pixelify-sans-400.woff2', './fonts/pixelify-sans-700.woff2',
+  './data/default-data.js',
+  './js/01-config.js', './js/29-subjects.js', './js/30-start.js', './js/31-komposisi.js', './js/32-ringkas.js', './js/02-patterns.js', './js/03-state.js', './js/04-math-nav.js', './js/05-home.js',
+  './js/06-quiz.js', './js/07-review.js', './js/08-import.js', './js/09-manage.js', './js/10-history.js',
+  './js/11-materi.js', './js/12-backup.js', './js/13-viewer-materi-edit.js', './js/14-package-io.js',
+  './js/15-sync.js', './js/16-stats-boot.js', './js/17-ui.js', './js/18-help.js', './js/19-settings.js', './js/20-question-types.js', './js/21-quiz-builder.js', './js/22-pdf-viewer.js', './js/23-stats.js', './js/24-bookmarks.js', './js/25-motivasi.js', './js/26-pixel-icons.js', './js/27-io-tools.js', './js/28-sync-extra.js'
+];
+const OPTIONAL = ['./manifest.json', './components.html', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const LIBS = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js',
   'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js',
   'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
+  'https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
 ];

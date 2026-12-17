@@ -1,0 +1,181 @@
+      /* ===== Taskbar bawah ===== */
+      #bottomNav {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+        background: var(--a-255-255-255-88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        border-top: 1px solid var(--slate-200); box-shadow: 0 -6px 18px var(--a-15-23-42-05);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      #bottomNav button {
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 0.5rem 0 0.45rem; font-size: 10.5px; font-weight: 600; letter-spacing: 0;
+        color: var(--slate-400); position: relative; transition: color 0.2s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* wadah ikon: pil lembut muncul di belakang ikon menu yang aktif */
+      #bottomNav .nav-ico { position: relative; display: flex; align-items: center; justify-content: center; width: 3.25rem; height: 1.75rem; transition: transform 0.15s; }
+      #bottomNav .nav-ico::before {
+        content: ""; position: absolute; inset: 0; border-radius: var(--radius-pill); background: var(--a-30-58-95-1);
+        opacity: 0; transform: scaleX(0.5); transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+      }
+      #bottomNav svg { position: relative; width: 22px; height: 22px; }
+      #bottomNav button:active .nav-ico { transform: scale(0.93); }
+      #bottomNav button.on { color: var(--navy-800); }
+      #bottomNav button.on .nav-ico::before { opacity: 1; transform: none; }
+      .dark-mode #bottomNav { background: var(--a-17-27-46-88); border-color: var(--night-700); box-shadow: 0 -6px 18px var(--a-0-0-0-25); }
+      .dark-mode #bottomNav button.on { color: var(--navy-300); }
+      .dark-mode #bottomNav .nav-ico::before { background: var(--a-157-185-224-16); }
+      .set-row {
+        display: flex; width: 100%; align-items: center; justify-content: space-between;
+        padding: 0.85rem 1rem; border-radius: var(--radius-lg); font-size: 0.875rem; font-weight: 500; text-align: left;
+      }
+      .set-row:hover { background: var(--slate-100); }
+      .dark-mode .set-row:hover { background: var(--night-800); }
+      #quizThemeBtn { display: none; }
+      .in-quiz #quizThemeBtn { display: flex; margin-left: auto; }
+      .in-quiz header .hdr-title { display: none; }
+      /* Pengaturan saat ujian: kotak kecil di sisi kanan (tanpa latar gelap/blur) */
+      #settingsPanel {
+        position: fixed; right: 0.75rem; top: calc(env(safe-area-inset-top, 0px) + 3.75rem);
+        z-index: 66; width: 13rem;
+      }
+      .in-quiz #bottomNav, .in-quiz #headerTitle, .in-quiz .full-only { display: none; }
+      /* Mode ujian minimalis: header biasa disembunyikan (pengaturan pindah ke bilah ujian) */
+      .in-quiz header { display: none; }
+      .in-quiz #app { padding-bottom: 0; } /* ruang untuk taskbar tidak dibutuhkan saat ujian */
+      /* Layar sempit: teks dan soal tampil sekaligus (ditumpuk); tanpa stimulus hanya soal yang tampil */
+      @media (max-width: 1023px) {
+        #qGrid[data-nostim="1"] #stimCard { display: none; }
+      }
+      /* Pilihan jawaban: tekan lama untuk mencoret */
+      #optionsContainer button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+      #optionsContainer .opt-cut { opacity: 0.45; }
+      #optionsContainer .opt-cut .opt-txt { text-decoration: line-through; }
+
+      /* Stimulus berupa file (PDF/gambar): terbuka otomatis, bisa zoom */
+      #stimulusContainer.stim-file { max-height: none !important; overflow: hidden; display: flex; flex-direction: column; padding-right: 0 !important; }
+      #stimulusContainer.stim-file .stim-viewport { height: 60vh; min-height: 300px; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+      @media (max-width: 1023px) { #stimulusContainer.stim-file .stim-viewport { height: 52vh; } }
+      #stimulusContainer.stim-full {
+        position: fixed; inset: 0; z-index: 60; background: var(--white);
+        padding: calc(env(safe-area-inset-top, 0px) + 0.75rem) 0.75rem calc(env(safe-area-inset-bottom, 0px) + 0.75rem) !important;
+      }
+      #stimulusContainer.stim-full .stim-viewport { flex: 1 1 0; height: auto; min-height: 0; }
+      .dark-mode #stimulusContainer.stim-full { background: var(--night-950); }
+      /* Ketuk stimulus untuk membuka satu halaman penuh */
+      #stimulusContainer.stim-file:not(.stim-full) .stim-viewport { cursor: zoom-in; }
+      #stimulusContainer[data-has="1"]:not(.stim-file):not(.stim-full) { cursor: zoom-in; }
+      #stimulusContainer.stim-full:not(.stim-file) { font-size: 1rem; line-height: 1.75; overflow-y: auto; padding-inline: max(1rem, calc((100% - 48rem) / 2)) !important; }
+      #stimulusContainer.stim-full:not(.stim-file) img { max-width: 100%; height: auto; }
+
+      /* ===== Mode tinjau soal ragu-ragu: latar kuning tipis ===== */
+      body.revisit-mode { background: var(--yellow-100); }
+      body.revisit-mode::before { background: var(--yellow-100); }
+      body.revisit-mode #quizView .bg-white { background: var(--amber-25); }
+      body.revisit-mode header { background: var(--amber-25); }
+      body.dark-mode.revisit-mode { background: var(--amber-950); }
+      body.dark-mode.revisit-mode::before { background: var(--amber-950); }
+      body.dark-mode.revisit-mode #quizView .bg-white, body.dark-mode.revisit-mode header { background: var(--amber-900) !important; }
+      body, #quizView .bg-white, header { transition: background-color 0.25s; }
+
+      .kebab-btn { width: 2rem; height: 2rem; border-radius: var(--radius-pill); font-size: 1.25rem; line-height: 1; font-weight: 700; color: var(--slate-500); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+      .kebab-btn:hover { background: var(--slate-100); }
+      .dark-mode .kebab-btn { color: var(--ink-400); }
+      .dark-mode .kebab-btn:hover { background: var(--night-800); }
+
+
+      /* =====================================================================
+         LAYOUT BARU (Fase 2). Memakai token semantik, jadi otomatis ikut tema.
+         HP: taskbar bawah (#bottomNav). Desktop >= 1024px: sidebar kiri (#sideNav), taskbar bawah disembunyikan.
+         ===================================================================== */
+      #sideNav { display: none; }
+      .hdr-screen { display: none; margin: 0; font-size: 1.0625rem; font-weight: 700; color: var(--c-text); }
+      /* Ruang aman (notch/landscape) di kiri-kanan konten */
+      #app main { --pad: 1rem; padding-left: max(var(--pad), env(safe-area-inset-left, 0px)); padding-right: max(var(--pad), env(safe-area-inset-right, 0px)); }
+      @media (min-width: 768px) { #app main { --pad: 1.5rem; } }
+      #bottomNav { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+      /* HP landscape (layar pendek): taskbar lebih rendah, ikon dan label berdampingan */
+      @media (orientation: landscape) and (max-height: 500px) {
+        #app { padding-bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px)); }
+        #bottomNav button { flex-direction: row; justify-content: center; gap: 6px; padding: 0.3rem 0; }
+        #bottomNav .nav-ico { width: 2.25rem; height: 1.5rem; }
+        #bottomNav svg { width: 20px; height: 20px; }
+      }
+      /* Sidebar desktop */
+      @media (min-width: 1024px) {
+        #bottomNav { display: none; }
+        #app { padding-bottom: 0; padding-left: calc(15rem + env(safe-area-inset-left, 0px)); }
+        #sideNav {
+          display: flex; flex-direction: column; gap: var(--space-4);
+          position: fixed; top: 0; bottom: 0; left: 0; z-index: 25; width: calc(15rem + env(safe-area-inset-left, 0px));
+          padding: calc(var(--space-5) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-left, 0px));
+          background: var(--c-surface); border-right: var(--bw) solid var(--c-border); overflow-y: auto;
+        }
+        #sideNav .side-brand { padding: 0 var(--space-3); font-weight: 800; font-size: 1.25rem; letter-spacing: 0.18em; color: var(--c-primary-text); cursor: pointer; }
+        #sideNav .side-list { display: flex; flex-direction: column; gap: var(--space-1); }
+        #sideNav button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--tap); padding: 0 var(--space-3); border: var(--bw) solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--c-text-muted); font: inherit; font-size: 0.875rem; font-weight: 600; text-align: left; cursor: pointer; transition: background-color var(--motion), color var(--motion); }
+        #sideNav button:hover { background: var(--c-surface-3); color: var(--c-text); }
+        #sideNav button.on { background: var(--c-primary-soft); color: var(--c-primary-text); border-color: var(--c-primary-soft-border); }
+        #sideNav button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+        #sideNav .nav-ico { display: flex; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; }
+        #sideNav svg { width: 20px; height: 20px; }
+        .app-header .hdr-title { display: none; }
+        .hdr-screen { display: block; }
+        .app-header > div { justify-content: space-between; }
+      }
+      /* Saat ujian: tanpa sidebar dan tanpa padding kiri */
+      .in-quiz #sideNav { display: none; }
+      .in-quiz #app { padding-left: 0; }
+
+      /* Transisi ringan antar layar (dimatikan bila pengguna memilih gerak minimal) */
+      @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      main > div[id$="View"]:not(.hidden) { animation: viewIn 0.2s ease-out; }
+      @media (prefers-reduced-motion: reduce) { main > div[id$="View"]:not(.hidden) { animation: none; } }
+
+      /* ===== Beranda dashboard ===== */
+      .dash { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+      .dash > * { min-width: 0; }
+      .dash-greet { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+      .dash-date { margin: 0; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; color: var(--c-text-faint); }
+      .dash-title { margin: 2px 0 0; font-size: 1.625rem; font-weight: 800; line-height: 1.15; color: var(--c-text); }
+      .dash-label { margin: var(--space-2) 0 calc(var(--space-2) * -1); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-muted); }
+      .dash-hero { position: relative; overflow: hidden; padding: var(--space-5); border-radius: var(--radius-xl); border: var(--bw) solid var(--c-primary-soft-border); background: var(--c-primary-soft); color: var(--c-text); box-shadow: var(--shadow-1); }
+      .dash-hero.hidden { display: none; }
+      .hero-eyebrow { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-primary-text); }
+      .hero-title { margin-top: var(--space-1); font-size: 1.375rem; font-weight: 800; line-height: 1.2; }
+      .hero-sub { margin-top: var(--space-1); font-size: 0.8125rem; color: var(--c-text-muted); }
+      .hero-bar { height: 8px; margin-top: var(--space-4); border-radius: var(--radius-pill); background: var(--c-surface); border: var(--bw) solid var(--c-primary-soft-border); overflow: hidden; }
+      .hero-bar span { display: block; height: 100%; background: var(--c-primary); }
+      .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+      .dash-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; align-content: center; padding: var(--space-2) 0; }
+      .stat-cell { padding: var(--space-2) var(--space-3); text-align: center; }
+      .stat-cell + .stat-cell { border-left: var(--bw) solid var(--c-border); }
+      .stat-label { font-size: 0.6875rem; color: var(--c-text-muted); }
+      .stat-val { margin-top: 2px; font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stat-sub { min-height: 0.75rem; font-size: 0.625rem; color: var(--c-text-faint); }
+      .subj-card { display: flex; gap: var(--space-4); align-items: flex-start; padding: var(--space-5); }
+      .subj-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+      .subj-ico { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: var(--radius-lg); }
+      .subj-ico svg { width: 24px; height: 24px; }
+      .subj--a .subj-ico { background: var(--c-primary-soft); color: var(--c-primary-text); }
+      .subj--b .subj-ico { background: var(--c-warning-soft); color: var(--c-warning-text); }
+      .subj-body { flex: 1; min-width: 0; }
+      .subj-name { margin: 0 0 2px; font-size: 1.125rem; font-weight: 700; }
+      .subj-go { color: var(--c-text-faint); font-size: 1.125rem; line-height: 1; transition: transform var(--motion); }
+      .subj-card:hover .subj-go { transform: translateX(3px); }
+      @media (min-width: 768px) {
+        .dash { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+        .dash-greet, .dash-full { grid-column: 1 / -1; }
+        .dash-hero { grid-column: span 7; }
+        .dash-hero + .dash-stats { grid-column: span 5; align-self: stretch; }
+        .dash-hero.hidden + .dash-stats { grid-column: 1 / -1; }
+        .dash-subj { grid-column: span 6; }
+        .dash-label { grid-column: 1 / -1; }
+      }
+
+      /* ===== Pengaturan berkelompok ===== */
+      .set-grid { display: grid; gap: var(--space-4); }
+      .set-col { display: grid; gap: var(--space-4); align-content: start; }
+      .set-card { padding: var(--space-2); }
+      .set-card__title { margin: 0; padding: var(--space-2) var(--space-4) 0; font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-muted); }
+      @media (min-width: 768px) { .set-grid { grid-template-columns: 1.1fr 1fr; align-items: start; } }
+      @media (min-width: 1024px) { #settingsView > h2 { display: none; } }
